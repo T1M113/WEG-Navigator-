@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WEG-Rechner – Einfache Abrechnung für kleine WEGs</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --nav: #0f172a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--nav);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+    header .badge {
+      background: rgba(255,255,255,0.15);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+    header .meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+    header input {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      display: grid;
+      grid-template-columns: 310px 1fr 310px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: -8px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 500;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(37,99,235,0.15);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-dark { background: var(--nav); color: #fff; width: 100%; padding: 11px; }
+    .btn-dark:hover { background: #1e293b; }
+    .btn-ghost {
+      background: #f8fafc;
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover { background: #e2e8f0; }
+    .btn-del {
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 6px;
+      font-size: 0.9rem;
+    }
+    .btn-del:hover { color: var(--red); }
+
+    .unit-item {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #f8fafc;
+    }
+    .unit-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .unit-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .mea-summary {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+    }
+
+    .heating-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 9px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    tfoot td {
+      font-weight: 700;
+      background: #f8fafc;
+      border-top: 2px solid var(--border);
+    }
+
+    .kpi-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .kpi-big { font-size: 1.45rem; font-weight: 800; }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .pill-green { background: var(--green-bg); color: var(--green); }
+    .pill-red { background: var(--red-bg); color: var(--red); }
+
+    .result-row {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .result-row .name { font-weight: 700; font-size: 0.9rem; }
+    .result-row .detail { font-size: 0.76rem; color: var(--muted); }
+    .result-row .val { font-weight: 800; font-size: 0.95rem; text-align: right; }
+
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 16px;
+    }
+
+    @media print {
+      header input, .no-print, .btn, .btn-del { display: none !important; }
+      body { background: #fff; }
+      .container { grid-template-columns: 1fr; max-width: 100%; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>WEG-Rechner</span>
+    <span class="badge">Prototyp v0.1</span>
+  </div>
+  <div class="meta">
+    <input type="text" id="wegName" value="WEG Musterstraße 12" />
+    <input type="number" id="wegYear" value="2026" style="width:82px" />
+    <button class="btn btn-ghost no-print" onclick="resetDemo()" style="padding:5px 10px;font-size:0.78rem;">Reset</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- SPALTE 1: EINHEITEN -->
+  <section class="card">
+    <h2>
+      <span>Einheiten & MEA</span>
+      <button class="btn btn-ghost no-print" onclick="addUnit()" style="padding:4px 8px;font-size:0.78rem;">+ Einheit</button>
+    </h2>
+    <div class="sub">Typisch für 2–6 Parteien. Daten bleiben lokal im Browser.</div>
+    <div id="unitsList"></div>
+    <div class="mea-summary">
+      <span>Summe MEA:</span>
+      <span id="meaTotal">10.000</span>
+    </div>
+  </section>
+
+  <!-- SPALTE 2: HEIZUNG & KOSTEN -->
+  <section class="card">
+    <h2>
+      <span>Kostenverteilung</span>
+      <button class="btn btn-primary no-print" onclick="addCost()">+ Kostenpunkt</button>
+    </h2>
+
+    <div class="heating-box">
+      <div class="grid-3">
+        <div>
+          <label>Heizungsart</label>
+          <select id="heatType" onchange="onHeatTypeChange()">
+            <option value="wp">Wärmepumpe (Strom)</option>
+            <option value="gas">Gas</option>
+            <option value="oil">Öl</option>
+          </select>
+        </div>
+        <div>
+          <label>Grundkosten-Anteil (%)</label>
+          <input type="number" id="heatBasePct" value="30" min="0" max="100" oninput="saveAndRender()" />
+        </div>
+        <div>
+          <label>Gesamtkosten Heizung (€)</label>
+          <input type="number" id="heatCost" value="3420" step="0.01" oninput="saveAndRender()" />
+        </div>
+      </div>
+
+      <div id="oilFields" class="grid-3" style="display:none;">
+        <div>
+          <label>Öl Anfangsbestand (L)</label>
+          <input type="number" id="oilStart" value="2000" oninput="saveAndRender()" />
+        </div>
+        <div>
+          <label>Nachgetankt (L)</label>
+          <input type="number" id="oilRefill" value="3000" oninput="saveAndRender()" />
+        </div>
+        <div>
+          <label>Restbestand (L)</label>
+          <input type="number" id="oilEnd" value="1500" oninput="saveAndRender()" />
+        </div>
+      </div>
+
+      <div class="sub" style="margin:8px 0 0;" id="heatHint">
+        Verteilung: 30 % nach MEA (Grundkosten) / 70 % nach Wärmezähler (Verbrauch).
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kostenart</th>
+            <th>Gesamt (€)</th>
+            <th>Schlüssel</th>
+            <th class="no-print"></th>
+          </tr>
+        </thead>
+        <tbody id="costsEditBody"></tbody>
+      </table>
+    </div>
+
+    <h2 style="margin-top:20px;">Vorschau Verteilung</h2>
+    <div class="table-wrap">
+      <table id="resultTable"></table>
+    </div>
+  </section>
+
+  <!-- SPALTE 3: ERGEBNIS -->
+  <section class="card">
+    <h2>Abrechnungsergebnis</h2>
+    <div class="kpi-box">
+      <div class="kpi-label">Gesamtkosten</div>
+      <div class="kpi-big" id="kpiTotalCost">0,00 €</div>
+      <div style="margin-top:8px;font-size:0.85rem;">
+        Vorauszahlungen: <strong id="kpiTotalVz">0,00 €</strong>
+      </div>
+      <div style="margin-top:8px;" id="kpiBalanceBadge"></div>
+    </div>
+
+    <div id="resultsList"></div>
+
+    <button class="btn btn-dark no-print" onclick="window.print()" style="margin-top:10px;">
+      Einzelabrechnungen drucken / PDF
+    </button>
+    <div class="sub" style="text-align:center;margin:8px 0 0;">
+      Kein Abo · Kein Login · Alles lokal
+    </div>
+  </section>
+</main>
+
+<footer>
+  © 2026 T1M113 · WEG-Rechner Prototyp (Demo-Ansicht)
+</footer>
+
+<script>
+  const STORAGE_KEY = 'weg_rechner_v01';
+
+  const defaultState = {
+    name: 'WEG Musterstraße 12',
+    year: 2026,
+    heatType: 'wp',
+    heatBasePct: 30,
+    heatCost: 3420,
+    oilStart: 2000,
+    oilRefill: 3000,
+    oilEnd: 1500,
+    units: [
+      { id: 1, label: 'EG', owner: 'Müller', mea: 3433, vz: 2800, water: 58, heatMeter: 3200 },
+      { id: 2, label: 'OG', owner: 'Schmidt', mea: 3677, vz: 2800, water: 71, heatMeter: 3800 },
+      { id: 3, label: 'DG', owner: 'Wagner', mea: 2890, vz: 2800, water: 56, heatMeter: 2700 }
+    ],
+    costs: [
+      { id: 1, title: 'Gebäudeversicherung', amount: 1240, key: 'mea' },
+      { id: 2, title: 'Wasser & Abwasser', amount: 1850, key: 'water' },
+      { id: 3, title: 'Allgemeinstrom', amount: 480, key: 'mea' },
+      { id: 4, title: 'Müll & Straßenreinigung', amount: 620, key: 'unit' },
+      { id: 5, title: 'Schornsteinfeger & Wartung', amount: 280, key: 'mea' }
+    ]
+  };
+
+  let state = loadState();
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return structuredClone(defaultState);
+  }
+
+  function saveState() {
+    state.name = document.getElementById('wegName').value;
+    state.year = Number(document.getElementById('wegYear').value) || 2026;
+    state.heatType = document.getElementById('heatType').value;
+    state.heatBasePct = Math.max(0, Math.min(100, Number(document.getElementById('heatBasePct').value) || 0));
+    state.heatCost = Number(document.getElementById('heatCost').value) || 0;
+    state.oilStart = Number(document.getElementById('oilStart').value) || 0;
+    state.oilRefill = Number(document.getElementById('oilRefill').value) || 0;
+    state.oilEnd = Number(document.getElementById('oilEnd').value) || 0;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function resetDemo() {
+    localStorage.removeItem(STORAGE_KEY);
+    state = structuredClone(defaultState);
+    syncInputs();
+    render();
+  }
+
+  function syncInputs() {
+    document.getElementById('wegName').value = state.name;
+    document.getElementById('wegYear').value = state.year;
+    document.getElementById('heatType').value = state.heatType;
+    document.getElementById('heatBasePct').value = state.heatBasePct;
+    document.getElementById('heatCost').value = state.heatCost;
+    document.getElementById('oilStart').value = state.oilStart;
+    document.getElementById('oilRefill').value = state.oilRefill;
+    document.getElementById('oilEnd').value = state.oilEnd;
+  }
+
+  function onHeatTypeChange() {
+    saveState();
+    render();
+  }
+
+  function saveAndRender() {
+    saveState();
+    render();
+  }
+
+  function fmt(n) {
+    return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  }
+
+  function addUnit() {
+    const nextId = Math.max(0, ...state.units.map(u => u.id)) + 1;
+    state.units.push({ id: nextId, label: 'WE ' + nextId, owner: 'Neu', mea: 0, vz: 0, water: 0, heatMeter: 0 });
+    saveAndRender();
+  }
+
+  function removeUnit(id) {
+    if (state.units.length <= 2) return alert('Mindestens 2 Einheiten für eine WEG nötig.');
+    state.units = state.units.filter(u => u.id !== id);
+    saveAndRender();
+  }
+
+  function updateUnit(id, field, val) {
+    const u = state.units.find(x => x.id === id);
+    if (!u) return;
+    u[field] = (field === 'label' || field === 'owner') ? val : (Number(val) || 0);
+    saveAndRender();
+  }
+
+  function addCost() {
+    const nextId = Math.max(0, ...state.costs.map(c => c.id)) + 1;
+    state.costs.push({ id: nextId, title: 'Neuer Kostenpunkt', amount: 0, key: 'mea' });
+    saveAndRender();
+  }
+
+  function removeCost(id) {
+    state.costs = state.costs.filter(c => c.id !== id);
+    saveAndRender();
+  }
+
+  function updateCost(id, field, val) {
+    const c = state.costs.find(x => x.id === id);
+    if (!c) return;
+    c[field] = field === 'amount' ? (Number(val) || 0) : val;
+    saveAndRender();
+  }
+
+  function render() {
+    // Öl-Felder ein-/ausblenden
+    const isOil = state.heatType === 'oil';
+    document.getElementById('oilFields').style.display = isOil ? 'grid' : 'none';
+    const consumedOil = Math.max(0, state.oilStart + state.oilRefill - state.oilEnd);
+    const labelMap = { wp: 'Wärmepumpe (Strom)', gas: 'Gas', oil: 'Öl' };
+    document.getElementById('heatHint').textContent = isOil
+      ? `Ölverbrauch: ${consumedOil.toLocaleString('de-DE')} L · Verteilung: ${state.heatBasePct}% MEA / ${100 - state.heatBasePct}% Verbrauch.`
+      : `${labelMap[state.heatType]} · Verteilung: ${state.heatBasePct}% nach MEA (Grundkosten) / ${100 - state.heatBasePct}% nach Zähler (Verbrauch).`;
+
+    // Einheiten rendern
+    const unitsList = document.getElementById('unitsList');
+    unitsList.innerHTML = '';
+    const totalMea = state.units.reduce((s, u) => s + u.mea, 0) || 1;
+    const totalWater = state.units.reduce((s, u) => s + u.water, 0) || 1;
+    const totalHeat = state.units.reduce((s, u) => s + u.heatMeter, 0) || 1;
+
+    state.units.forEach(u => {
+      const div = document.createElement('div');
+      div.className = 'unit-item';
+      div.innerHTML = `
+        <div class="unit-top">
+          <input type="text" value="${u.label}" oninput="updateUnit(${u.id}, 'label', this.value)" style="width:72px;font-weight:700;" />
+          <input type="text" value="${u.owner}" oninput="updateUnit(${u.id}, 'owner', this.value)" placeholder="Eigentümer" />
+          <button class="btn btn-del no-print" onclick="removeUnit(${u.id})" title="Entfernen">✕</button>
+        </div>
+        <div class="unit-row">
+          <div><label>MEA</label><input type="number" value="${u.mea}" oninput="updateUnit(${u.id}, 'mea', this.value)" /></div>
+          <div><label>Vorauszahlung (€)</label><input type="number" value="${u.vz}" oninput="updateUnit(${u.id}, 'vz', this.value)" /></div>
+        </div>
+        <div class="unit-row">
+          <div><label>Wasser (m³)</label><input type="number" value="${u.water}" oninput="updateUnit(${u.id}, 'water', this.value)" /></div>
+          <div><label>Wärmezähler (kWh)</label><input type="number" value="${u.heatMeter}" oninput="updateUnit(${u.id}, 'heatMeter', this.value)" /></div>
+        </div>
+      `;
+      unitsList.appendChild(div);
+    });
+    document.getElementById('meaTotal').textContent = state.units.reduce((s, u) => s + u.mea, 0).toLocaleString('de-DE');
+
+    // Kosten-Editor rendern
+    const editBody = document.getElementById('costsEditBody');
+    editBody.innerHTML = '';
+    state.costs.forEach(c => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" value="${c.title}" oninput="updateCost(${c.id}, 'title', this.value)" /></td>
+        <td style="width:110px"><input type="number" step="0.01" value="${c.amount}" oninput="updateCost(${c.id}, 'amount', this.value)" /></td>
+        <td style="width:140px">
+          <select onchange="updateCost(${c.id}, 'key', this.value)">
+            <option value="mea" ${c.key === 'mea' ? 'selected' : ''}>MEA</option>
+            <option value="water" ${c.key === 'water' ? 'selected' : ''}>Wasser (m³)</option>
+            <option value="unit" ${c.key === 'unit' ? 'selected' : ''}>Einheit (1/n)</option>
+          </select>
+        </td>
+        <td class="no-print" style="width:30px"><button class="btn btn-del" onclick="removeCost(${c.id})">✕</button></td>
+      `;
+      editBody.appendChild(tr);
+    });
+
+    // Verteilung berechnen
+    const unitTotals = {};
+    state.units.forEach(u => unitTotals[u.id] = 0);
+
+    const rows = [];
+    // Heizung als eigene Zeile
+    const basePart = state.heatCost * (state.heatBasePct / 100);
+    const varPart = state.heatCost - basePart;
+    const heatRow = { title: `Heizung: ${labelMap[state.heatType]} (${state.heatBasePct}/${100 - state.heatBasePct})`, amount: state.heatCost, shares: {} };
+    state.units.forEach(u => {
+      const val = basePart * (u.mea / totalMea) + varPart * (u.heatMeter / totalHeat);
+      heatRow.shares[u.id] = val;
+      unitTotals[u.id] += val;
+    });
+    rows.push(heatRow);
+
+    // Restliche Kosten
+    state.costs.forEach(c => {
+      const r = { title: c.title, amount: c.amount, shares: {} };
+      state.units.forEach(u => {
+        let share = 0;
+        if (c.key === 'mea') share = c.amount * (u.mea / totalMea);
+        if (c.key === 'water') share = c.amount * (u.water / totalWater);
+        if (c.key === 'unit') share = c.amount / state.units.length;
+        r.shares[u.id] = share;
+        unitTotals[u.id] += share;
+      });
+      rows.push(r);
+    });
+
+    // Vorschau-Tabelle rendern
+    const rt = document.getElementById('resultTable');
+    let thead = `<thead><tr><th>Position</th><th class="num">Gesamt</th>`;
+    state.units.forEach(u => thead += `<th class="num">${u.label}</th>`);
+    thead += `</tr></thead>`;
+
+    let tbody = `<tbody>`;
+    rows.forEach(r => {
+      tbody += `<tr><td>${r.title}</td><td class="num">${fmt(r.amount)}</td>`;
+      state.units.forEach(u => tbody += `<td class="num">${fmt(r.shares[u.id])}</td>`);
+      tbody += `</tr>`;
+    });
+    tbody += `</tbody>`;
+
+    const grandTotal = rows.reduce((s, r) => s + r.amount, 0);
+    let tfoot = `<tfoot><tr><td>GESAMT</td><td class="num">${fmt(grandTotal)}</td>`;
+    state.units.forEach(u => tfoot += `<td class="num">${fmt(unitTotals[u.id])}</td>`);
+    tfoot += `</tr></tfoot>`;
+    rt.innerHTML = thead + tbody + tfoot;
+
+    // Ergebnis-Spalte rendern
+    const totalVz = state.units.reduce((s, u) => s + u.vz, 0);
+    const totalBalance = totalVz - grandTotal;
+    document.getElementById('kpiTotalCost').textContent = fmt(grandTotal);
+    document.getElementById('kpiTotalVz').textContent = fmt(totalVz);
+    document.getElementById('kpiBalanceBadge').innerHTML = totalBalance >= 0
+      ? `<span class="pill pill-green">+${fmt(totalBalance)} Guthaben gesamt</span>`
+      : `<span class="pill pill-red">${fmt(totalBalance)} Nachzahlung gesamt</span>`;
+
+    const resList = document.getElementById('resultsList');
+    resList.innerHTML = '';
+    state.units.forEach(u => {
+      const soll = unitTotals[u.id];
+      const diff = u.vz - soll;
+      const isGood = diff >= 0;
+      const div = document.createElement('div');
+      div.className = 'result-row';
+      div.innerHTML = `
+        <div>
+          <div class="name">${u.label} (${u.owner})</div>
+          <div class="detail">Soll: ${fmt(soll)} · VZ: ${fmt(u.vz)}</div>
+        </div>
+        <div class="val" style="color:${isGood ? 'var(--green)' : 'var(--red)'}">
+          ${isGood ? '+' : ''}${fmt(diff)}
+          <div class="detail">${isGood ? 'Guthaben' : 'Nachzahlung'}</div>
+        </div>
+      `;
+      resList.appendChild(div);
+    });
+  }
+
+  document.getElementById('wegName').addEventListener('input', saveState);
+  document.getElementById('wegYear').addEventListener('input', saveState);
+  syncInputs();
+  render();
+</script>
+</body>
+</html>
