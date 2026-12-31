@@ -3,898 +3,1371 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WEG-Rechner – Einfache Abrechnung für kleine WEGs</title>
+  <title>WEG-Rechner v0.7 – Einfache Abrechnung für kleine WEGs</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --nav: #0f172a;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --green: #16a34a;
-      --green-bg: #dcfce7;
-      --red: #dc2626;
-      --red-bg: #fee2e2;
-    }
-
-    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-
-    header {
-      background: var(--nav);
-      color: #fff;
-      padding: 14px 24px 0;
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.6;
     }
-    .header-top {
-      max-width: 1360px;
-      margin: 0 auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding-bottom: 12px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 1.15rem;
-    }
-    .badge {
-      background: rgba(255,255,255,0.15);
-      font-size: 0.72rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 500;
-    }
-    .meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 0.85rem;
-      color: #cbd5e1;
-    }
-    header input, header select {
-      background: rgba(255,255,255,0.1);
-      border: 1px solid rgba(255,255,255,0.2);
-      color: #fff;
-      padding: 5px 8px;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      width: auto;
-    }
-    header select option {
-      color: #0f172a;
-      background: #fff;
-    }
-
-    .tabs {
-      max-width: 1360px;
-      margin: 0 auto;
-      display: flex;
-      gap: 6px;
-    }
-    .tab-btn {
-      background: transparent;
-      border: none;
-      color: #cbd5e1;
-      padding: 10px 16px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      border-bottom: 3px solid transparent;
-      transition: 0.15s;
-    }
-    .tab-btn:hover { color: #fff; }
-    .tab-btn.active {
-      color: #fff;
-      border-bottom-color: #3b82f6;
-    }
-
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .container {
-      max-width: 1360px;
-      margin: 20px auto;
-      padding: 0 16px 40px;
-      display: grid;
-      grid-template-columns: 330px 1fr 310px;
-      gap: 16px;
-      align-items: start;
-    }
-    .container-single {
-      max-width: 1360px;
-      margin: 20px auto;
-      padding: 0 16px 40px;
-    }
-    @media (max-width: 1180px) {
-      .container { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 1px 2px rgba(15,23,42,0.04);
-    }
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 1rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .sub {
-      color: var(--muted);
-      font-size: 0.8rem;
-      margin-top: -8px;
-      margin-bottom: 12px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.74rem;
-      color: var(--muted);
-      margin-bottom: 3px;
-      font-weight: 500;
-    }
-    input[type="text"], input[type="number"], select {
-      width: 100%;
-      padding: 6px 8px;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      font-size: 0.86rem;
-      background: #fff;
-      color: var(--text);
-    }
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(37,99,235,0.15);
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 7px 12px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-dark { background: var(--nav); color: #fff; width: 100%; padding: 11px; }
-    .btn-dark:hover { background: #1e293b; }
-    .btn-ghost {
-      background: #f8fafc;
-      border-color: var(--border);
-      color: var(--text);
-    }
-    .btn-ghost:hover { background: #e2e8f0; }
-    .btn-del {
-      background: transparent;
-      color: var(--muted);
-      padding: 4px 6px;
-      font-size: 0.9rem;
-    }
-    .btn-del:hover { color: var(--red); }
-
-    .unit-item {
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 10px;
-      margin-bottom: 8px;
-      background: #f8fafc;
-    }
-    .unit-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 6px;
-    }
-    .unit-row-3 {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 6px;
-      margin-top: 6px;
-    }
-    .unit-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-    .mea-summary {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.85rem;
-      font-weight: 600;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
-      margin-top: 6px;
-    }
-
-    .heating-box {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: 9px;
-      padding: 12px;
-      margin-bottom: 14px;
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .table-wrap { overflow-x: auto; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
-    }
-    th, td {
-      padding: 7px 6px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      vertical-align: middle;
-    }
-    th {
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.76rem;
-      white-space: nowrap;
-    }
-    td.num, th.num { text-align: right; white-space: nowrap; }
-    tfoot td {
-      font-weight: 700;
-      background: #f8fafc;
-      border-top: 2px solid var(--border);
-    }
-
-    .kpi-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .kpi-big { font-size: 1.45rem; font-weight: 800; }
-    .kpi-label { font-size: 0.78rem; color: var(--muted); }
-    .pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-    }
-    .pill-green { background: var(--green-bg); color: var(--green); }
-    .pill-red { background: var(--red-bg); color: var(--red); }
-
-    .result-row {
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .result-row .name { font-weight: 700; font-size: 0.9rem; }
-    .result-row .detail { font-size: 0.76rem; color: var(--muted); }
-    .result-row .val { font-weight: 800; font-size: 0.95rem; text-align: right; }
-
-    .hint-box {
-      margin-top: 12px;
-      padding: 10px 12px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-    .hint-box strong { color: var(--text); }
-
-    .deposit-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: end;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 12px;
-      margin-bottom: 14px;
-    }
-
-    footer {
-      text-align: center;
-      font-size: 0.78rem;
-      color: var(--muted);
-      padding: 16px;
-    }
-
     @media print {
-      header input, header select, .tabs, .no-print, .btn, .btn-del { display: none !important; }
-      body { background: #fff; }
-      .tab-panel { display: block !important; margin-bottom: 24px; }
-      .container { grid-template-columns: 1fr; max-width: 100%; }
-      .card { box-shadow: none; break-inside: avoid; }
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #0f172a !important; }
+      .tab-panel { display: block !important; margin-bottom: 24px !important; }
+      header {
+        background: #0f172a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .print-grid-1 {
+        display: block !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+        margin-bottom: 16px !important;
+      }
     }
   </style>
 </head>
-<body>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased">
 
-<header>
-  <div class="header-top">
-    <div class="brand">
-      <span>WEG-Rechner</span>
-      <span class="badge">Prototyp v0.3</span>
+  <!-- Header & Navigation -->
+  <header class="bg-slate-900 text-white shadow-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 pb-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">
+          WEG
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight leading-none">WEG-Rechner</h1>
+            <span class="bg-blue-500/20 text-blue-200 border border-blue-400/30 text-[11px] font-semibold px-2 py-0.5 rounded-full">v0.7</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Selbstverwaltung für 2–6 Einheiten · Lokal im Browser</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <input
+          type="text"
+          id="wegName"
+          value="WEG Musterstraße 12"
+          aria-label="Objektname"
+          class="bg-slate-800 border border-slate-700 text-white placeholder-slate-400 rounded-lg px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 w-48 sm:w-56"
+        />
+        <select
+          id="startMonth"
+          onchange="saveAndRender()"
+          aria-label="Startmonat des Abrechnungszeitraums"
+          class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="0">Start: Jan (Jan–Dez)</option>
+          <option value="1">Start: Feb (Feb–Jan)</option>
+          <option value="2" selected>Start: Mär (Mär–Feb)</option>
+          <option value="3">Start: Apr (Apr–Mär)</option>
+          <option value="4">Start: Mai (Mai–Apr)</option>
+          <option value="5">Start: Jun (Jun–Mai)</option>
+          <option value="6">Start: Jul (Jul–Jun)</option>
+          <option value="7">Start: Aug (Aug–Jul)</option>
+          <option value="8">Start: Sep (Sep–Aug)</option>
+          <option value="9">Start: Okt (Okt–Sep)</option>
+          <option value="10">Start: Nov (Nov–Okt)</option>
+          <option value="11">Start: Dez (Dez–Nov)</option>
+        </select>
+        <input
+          type="number"
+          id="wegYear"
+          value="2026"
+          min="2000"
+          max="2100"
+          aria-label="Startjahr"
+          oninput="saveAndRender()"
+          class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2.5 py-1.5 text-sm w-20 text-center focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+        <button
+          type="button"
+          onclick="openResetModal()"
+          class="no-print bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+        >
+          Demo zurücksetzen
+        </button>
+      </div>
     </div>
-    <div class="meta">
-      <input type="text" id="wegName" value="WEG Musterstraße 12" />
-      <select id="startMonth" onchange="saveAndRender()">
-        <option value="0">Start: Jan (Jan–Dez)</option>
-        <option value="1">Start: Feb (Feb–Jan)</option>
-        <option value="2">Start: Mär (Mär–Feb)</option>
-        <option value="3">Start: Apr (Apr–Mär)</option>
-        <option value="4">Start: Mai (Mai–Apr)</option>
-        <option value="5">Start: Jun (Jun–Mai)</option>
-        <option value="6">Start: Jul (Jul–Jun)</option>
-        <option value="7">Start: Aug (Aug–Jul)</option>
-        <option value="8">Start: Sep (Sep–Aug)</option>
-        <option value="9">Start: Okt (Okt–Sep)</option>
-        <option value="10">Start: Nov (Nov–Okt)</option>
-        <option value="11">Start: Dez (Dez–Nov)</option>
-      </select>
-      <input type="number" id="wegYear" value="2026" style="width:82px" />
-      <button class="btn btn-ghost no-print" onclick="resetDemo()" style="padding:5px 10px;font-size:0.78rem;">Reset</button>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-[1440px] mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto no-print" aria-label="Hauptnavigation">
+      <button
+        type="button"
+        data-tab="abrechnung"
+        onclick="switchTab('abrechnung')"
+        class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-blue-500 text-white whitespace-nowrap transition"
+      >
+        Abrechnung &amp; Kosten
+      </button>
+      <button
+        type="button"
+        data-tab="hausgeld"
+        onclick="switchTab('hausgeld')"
+        class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition"
+      >
+        Hausgeld-Einzahlungen
+      </button>
+      <button
+        type="button"
+        data-tab="zaehler"
+        onclick="switchTab('zaehler')"
+        class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition"
+      >
+        Zähler &amp; Verbrauch
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6">
+
+    <!-- TAB 1: ABRECHNUNG & KOSTEN -->
+    <section id="tab-abrechnung" class="tab-panel block">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start print-grid-1">
+
+        <!-- Left Column: Einheiten & Schlüssel -->
+        <div class="xl:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 print-card">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <h2 class="text-base font-bold text-slate-900">Einheiten &amp; Schlüssel</h2>
+            <button
+              type="button"
+              onclick="addUnit()"
+              class="no-print bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 rounded-lg px-2.5 py-1 text-xs font-semibold transition shrink-0"
+            >
+              + Einheit
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">
+            Verbrauchswerte werden automatisch aus dem Reiter „Zähler &amp; Verbrauch“ übernommen.
+          </p>
+
+          <div id="unitsList" class="space-y-3"></div>
+
+          <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between text-sm">
+            <span class="font-semibold text-slate-600">Summe MEA:</span>
+            <span id="meaTotal" class="font-bold text-slate-900 tabular-nums">10.000</span>
+          </div>
+          <div id="meaWarning" class="hidden mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+            Hinweis: In vielen Teilungserklärungen ergibt die Summe der MEA genau 1.000 oder 10.000.
+          </div>
+        </div>
+
+        <!-- Middle Column: Kostenverteilung -->
+        <div class="xl:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Kostenverteilung</h2>
+              <p class="text-xs text-slate-500">Alle Beträge in Euro (€) für den gewählten 12-Monats-Zeitraum.</p>
+            </div>
+          </div>
+
+          <!-- Heating Box -->
+          <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 mb-4">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold uppercase tracking-wide text-blue-800">Heizung &amp; Warmwasser</span>
+              <span class="text-[11px] font-semibold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full whitespace-nowrap">30/70-Regel anpassbar</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="heatType">Heizungsart</label>
+                <select
+                  id="heatType"
+                  onchange="saveAndCalc()"
+                  class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="wp">Wärmepumpe (Strom)</option>
+                  <option value="gas">Gas</option>
+                  <option value="oil">Öl</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="heatBasePct">Grundkosten-Anteil (%)</label>
+                <input
+                  type="number"
+                  id="heatBasePct"
+                  value="30"
+                  min="0"
+                  max="100"
+                  oninput="saveAndCalc()"
+                  class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="heatCost">Gesamtkosten Heizung (€)</label>
+                <input
+                  type="number"
+                  id="heatCost"
+                  value="3420"
+                  step="0.01"
+                  oninput="saveAndCalc()"
+                  class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums"
+                />
+              </div>
+            </div>
+
+            <!-- Oil Fields -->
+            <div id="oilFields" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-2.5 pt-2.5 border-t border-blue-200/70">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="oilStart">Öl Anfangsbestand (L)</label>
+                <input
+                  type="number"
+                  id="oilStart"
+                  value="2000"
+                  oninput="saveAndCalc()"
+                  class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="oilRefill">Nachgetankt (L)</label>
+                <input
+                  type="number"
+                  id="oilRefill"
+                  value="3000"
+                  oninput="saveAndCalc()"
+                  class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="oilEnd">Restbestand (L)</label>
+                <input
+                  type="number"
+                  id="oilEnd"
+                  value="1500"
+                  oninput="saveAndCalc()"
+                  class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums"
+                />
+              </div>
+            </div>
+
+            <p id="heatHint" class="text-xs text-blue-900/80 mt-2.5 font-medium"></p>
+          </div>
+
+          <!-- Highlighted Card: Kostenarten & Verteilerschlüssel -->
+          <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-3.5 sm:p-4">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
+                <h3 class="text-sm font-bold text-slate-900">Kostenarten &amp; Verteilerschlüssel</h3>
+              </div>
+              <!-- Subtle plain text counter instead of confusing pill badge -->
+              <span id="costCountLabel" class="text-xs font-medium text-slate-500 whitespace-nowrap">5 Positionen</span>
+            </div>
+
+            <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+              <table class="w-full text-sm border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50/80 text-left text-xs font-bold text-slate-600">
+                    <th class="py-2.5 pl-3 pr-2 min-w-[200px] w-[42%]">Kostenart</th>
+                    <th class="py-2.5 px-2 w-[22%] min-w-[105px] text-right">Gesamt (€)</th>
+                    <th class="py-2.5 px-2 w-[31%] min-w-[185px]">Verteilerschlüssel</th>
+                    <th class="py-2.5 pr-2 pl-1 w-[5%] min-w-[32px] no-print"></th>
+                  </tr>
+                </thead>
+                <tbody id="costsEditBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+
+            <!-- "+ Kostenpunkt" Button below the cost table -->
+            <div class="mt-3 no-print flex items-center justify-between flex-wrap gap-2">
+              <button
+                type="button"
+                onclick="addCost()"
+                class="inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold shadow-sm transition whitespace-nowrap"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                </svg>
+                Kostenpunkt hinzufügen
+              </button>
+              <span class="text-[11px] text-slate-400">z. B. Hausmeister, Gartenpflege, Rücklage</span>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="mt-3.5 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 leading-relaxed">
+            <strong class="text-slate-800">Schlüssel kurz erklärt:</strong>
+            <strong class="text-slate-800">MEA</strong> = Miteigentumsanteil laut Grundbuch ·
+            <strong class="text-slate-800">Gesamtwasser</strong> = Kaltwasser + Warmwasser aus dem Zähler-Reiter ·
+            <strong class="text-slate-800">Pro Wohneinheit (1/n)</strong> = zu gleichen Teilen durch die Wohnungsanzahl ·
+            <strong class="text-slate-800">Personenzahl</strong> = nach Bewohnern ·
+            <strong class="text-slate-800">Wohnfläche</strong> = nach m² ·
+            <strong class="text-slate-800">Direkt</strong> = 100 % an eine einzelne Partei.
+          </div>
+
+          <!-- Preview Distribution Table -->
+          <div class="mt-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-2">Vorschau Verteilung</h3>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table id="resultTable" class="w-full text-xs sm:text-sm border-collapse"></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Abrechnungsergebnis -->
+        <div class="xl:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 print-card">
+          <h2 class="text-base font-bold text-slate-900">Abrechnungsergebnis</h2>
+          <p id="resultPeriodLabel" class="text-xs text-slate-500 mt-0.5 mb-3">Zeitraum: Mär 2026 – Feb 2027</p>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-3">
+            <div class="text-xs font-medium text-slate-500">Gesamtkosten</div>
+            <div id="kpiTotalCost" class="text-2xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap mt-0.5">0,00&nbsp;€</div>
+            <div class="mt-2 pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-xs">
+              <span class="text-slate-600">Eingezahltes Hausgeld:</span>
+              <strong id="kpiTotalVz" class="text-slate-900 tabular-nums whitespace-nowrap shrink-0">0,00&nbsp;€</strong>
+            </div>
+            <div id="kpiBalanceBadge" class="mt-2.5"></div>
+          </div>
+
+          <div id="resultsList" class="space-y-2.5"></div>
+
+          <button
+            type="button"
+            onclick="window.print()"
+            class="no-print mt-4 w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 whitespace-nowrap"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+            </svg>
+            <span>Einzelabrechnungen drucken / PDF</span>
+          </button>
+          <p class="text-[11px] text-slate-400 text-center mt-2">
+            Kein Abo · Kein Login · Alle Daten bleiben lokal im Browser
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 2: HAUSGELD-EINZAHLUNGEN -->
+    <section id="tab-hausgeld" class="tab-panel hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <h2 class="text-base font-bold text-slate-900">
+            Hausgeld-Einzahlungen <span id="depositYearLabel" class="text-blue-600">Mär 2026 – Feb 2027</span>
+          </h2>
+          <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap">
+            Live mit Abrechnung verknüpft
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">
+          Erfasse hier die tatsächlichen Monatszahlungen pro Einheit. Die Jahressumme fließt direkt als „Eingezahltes Hausgeld“ in das Abrechnungsergebnis ein.
+        </p>
+
+        <!-- Quick-fill bar -->
+        <div id="quickFillBar" class="no-print bg-slate-50 border border-slate-200 rounded-xl p-3 mb-4 flex flex-wrap gap-3 items-end"></div>
+
+        <!-- 12-month table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table id="depositsTable" class="w-full text-sm border-collapse"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ZÄHLER & VERBRAUCH -->
+    <section id="tab-zaehler" class="tab-panel hidden space-y-5">
+
+      <!-- Per-unit meters -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <h2 class="text-base font-bold text-slate-900">Wohnungszähler (pro Partei)</h2>
+          <span id="meterPeriodBadge" class="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap">
+            Mär 2026 – Feb 2027
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">
+          Gib hier Anfangsstand und Endstand für Kaltwasser, Warmwasser und Heizung / Wärme ein. Der Verbrauch wird automatisch berechnet und direkt in die Abrechnung übernommen.
+        </p>
+
+        <div id="unitMetersGrid" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- General house meters -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <h2 class="text-base font-bold text-slate-900">Allgemeinzähler (Haus gesamt)</h2>
+          <span class="bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap">
+            Abgleich &amp; Dokumentation
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">
+          Hauptwasserzähler, Allgemeinstrom und Wärmepumpenstrom zentral dokumentieren und mit den Wohnungszählern abgleichen.
+        </p>
+
+        <div class="overflow-x-auto">
+          <table id="generalMetersTable" class="w-full text-sm border-collapse"></table>
+        </div>
+
+        <div id="waterComparisonBanner" class="mt-4"></div>
+      </div>
+
+      <!-- Optional Custom Meters -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Weitere Zähler (optional)</h2>
+            <p class="text-xs text-slate-500">z. B. Gartenwasser, Waschküche, Wallbox oder Hauptgaszähler.</p>
+          </div>
+          <button
+            type="button"
+            onclick="addCustomMeter()"
+            class="no-print bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap"
+          >
+            + Weiteren Zähler hinzufügen
+          </button>
+        </div>
+
+        <div class="overflow-x-auto mt-3">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-left text-xs font-semibold text-slate-500">
+                <th class="py-2 pr-2 min-w-[160px]">Bezeichnung</th>
+                <th class="py-2 px-2 min-w-[110px]">Zählernr.</th>
+                <th class="py-2 px-2 min-w-[135px]">Datum</th>
+                <th class="py-2 px-2 min-w-[110px] text-right">Anfangsstand</th>
+                <th class="py-2 px-2 min-w-[110px] text-right">Endstand</th>
+                <th class="py-2 px-2 min-w-[85px]">Einheit</th>
+                <th class="py-2 px-2 text-right min-w-[110px]">Verbrauch</th>
+                <th class="py-2 pl-1 w-8 no-print"></th>
+              </tr>
+            </thead>
+            <tbody id="customMetersBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-[1440px] mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-slate-400">
+    WEG-Rechner v0.7 · Kostenlose lokale Demo-Vorschau · Alle Eingaben werden ausschließlich in deinem Browser (localStorage) gespeichert.
+  </footer>
+
+  <!-- Custom Reset Confirmation Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5">
+      <h3 class="text-base font-bold text-slate-900">Demo-Daten zurücksetzen?</h3>
+      <p class="text-sm text-slate-600 mt-1.5">
+        Alle lokal gespeicherten Änderungen werden verworfen und die Standard-Beispieldaten (WEG Musterstraße 12) wiederhergestellt.
+      </p>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          onclick="closeResetModal()"
+          class="bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg px-3.5 py-2 text-xs font-semibold transition"
+        >
+          Abbrechen
+        </button>
+        <button
+          type="button"
+          onclick="confirmResetDemo()"
+          class="bg-red-600 hover:bg-red-700 text-white rounded-lg px-3.5 py-2 text-xs font-semibold transition"
+        >
+          Ja, zurücksetzen
+        </button>
+      </div>
     </div>
   </div>
-  <nav class="tabs no-print">
-    <button class="tab-btn active" onclick="switchTab('abrechnung', this)">Abrechnung & Kosten</button>
-    <button class="tab-btn" onclick="switchTab('hausgeld', this)">Hausgeld-Einzahlungen</button>
-  </nav>
-</header>
 
-<!-- REITER 1: ABRECHNUNG & KOSTEN -->
-<div id="tab-abrechnung" class="tab-panel active">
-  <main class="container">
-    <!-- SPALTE 1: EINHEITEN -->
-    <section class="card">
-      <h2>
-        <span>Einheiten & Schlüssel</span>
-        <button class="btn btn-ghost no-print" onclick="addUnit()" style="padding:4px 8px;font-size:0.78rem;">+ Einheit</button>
-      </h2>
-      <div class="sub">Typisch für 2–6 Parteien. Daten bleiben lokal im Browser.</div>
-      <div id="unitsList"></div>
-      <div class="mea-summary">
-        <span>Summe MEA:</span>
-        <span id="meaTotal">10.000</span>
-      </div>
-    </section>
+  <!-- Toast Message Box -->
+  <div
+    id="toastBox"
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 no-print"
+  ></div>
 
-    <!-- SPALTE 2: HEIZUNG & KOSTEN -->
-    <section class="card">
-      <h2>
-        <span>Kostenverteilung</span>
-        <button class="btn btn-primary no-print" onclick="addCost()">+ Kostenpunkt</button>
-      </h2>
+  <script>
+    const STORAGE_KEY = 'weg_rechner_v07';
+    const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
-      <div class="heating-box">
-        <div class="grid-3">
-          <div>
-            <label>Heizungsart</label>
-            <select id="heatType" onchange="onHeatTypeChange()">
-              <option value="wp">Wärmepumpe (Strom)</option>
-              <option value="gas">Gas</option>
-              <option value="oil">Öl</option>
-            </select>
-          </div>
-          <div>
-            <label>Grundkosten-Anteil (%)</label>
-            <input type="number" id="heatBasePct" value="30" min="0" max="100" oninput="saveAndRender()" />
-          </div>
-          <div>
-            <label>Gesamtkosten Heizung (€)</label>
-            <input type="number" id="heatCost" value="3420" step="0.01" oninput="saveAndRender()" />
-          </div>
-        </div>
+    function makeMonthly(val) {
+      return Array(12).fill(val);
+    }
 
-        <div id="oilFields" class="grid-3" style="display:none;">
-          <div>
-            <label>Öl Anfangsbestand (L)</label>
-            <input type="number" id="oilStart" value="2000" oninput="saveAndRender()" />
-          </div>
-          <div>
-            <label>Nachgetankt (L)</label>
-            <input type="number" id="oilRefill" value="3000" oninput="saveAndRender()" />
-          </div>
-          <div>
-            <label>Restbestand (L)</label>
-            <input type="number" id="oilEnd" value="1500" oninput="saveAndRender()" />
-          </div>
-        </div>
+    function pad(n) {
+      return String(n).padStart(2, '0');
+    }
 
-        <div class="sub" style="margin:8px 0 0;" id="heatHint"></div>
-      </div>
+    function getDefaultDates(startMonth, year) {
+      const start = `${year}-${pad(startMonth + 1)}-01`;
+      const endYear = startMonth === 0 ? year : year + 1;
+      const endMonth = (startMonth + 11) % 12;
+      const lastDay = new Date(endYear, endMonth + 1, 0).getDate();
+      const end = `${endYear}-${pad(endMonth + 1)}-${pad(lastDay)}`;
+      return { start, end };
+    }
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Kostenart</th>
-              <th>Gesamt (€)</th>
-              <th>Verteilerschlüssel</th>
-              <th class="no-print"></th>
-            </tr>
-          </thead>
-          <tbody id="costsEditBody"></tbody>
-        </table>
-      </div>
-
-      <div class="hint-box">
-        <strong>Kurz erklärt:</strong>
-        <strong>MEA</strong> = Miteigentumsanteil lt. Grundbuch ·
-        <strong>Pro Wohneinheit</strong> = gleichmäßig geteilt (z. B. je 1/3 bei 3 Parteien) ·
-        <strong>Verbrauch</strong> = anteilig nach Zählerstand ·
-        <strong>Personenzahl</strong> = nach Bewohnerzahl ·
-        <strong>Wohnfläche</strong> = nach m² ·
-        <strong>Direktzuordnung</strong> = 100 % an eine einzelne Partei.
-      </div>
-
-      <h2 style="margin-top:20px;">Vorschau Verteilung</h2>
-      <div class="table-wrap">
-        <table id="resultTable"></table>
-      </div>
-    </section>
-
-    <!-- SPALTE 3: ERGEBNIS -->
-    <section class="card">
-      <h2>Abrechnungsergebnis</h2>
-      <div class="sub" id="resultPeriodLabel" style="margin-top:-6px;"></div>
-      <div class="kpi-box">
-        <div class="kpi-label">Gesamtkosten</div>
-        <div class="kpi-big" id="kpiTotalCost">0,00 €</div>
-        <div style="margin-top:8px;font-size:0.85rem;">
-          Eingezahltes Hausgeld: <strong id="kpiTotalVz">0,00 €</strong>
-        </div>
-        <div style="margin-top:8px;" id="kpiBalanceBadge"></div>
-      </div>
-
-      <div id="resultsList"></div>
-
-      <button class="btn btn-dark no-print" onclick="window.print()" style="margin-top:10px;">
-        Einzelabrechnungen drucken / PDF
-      </button>
-      <div class="sub" style="text-align:center;margin:8px 0 0;">
-        Kein Abo · Kein Login · Alles lokal
-      </div>
-    </section>
-  </main>
-</div>
-
-<!-- REITER 2: HAUSGELD-EINZAHLUNGEN -->
-<div id="tab-hausgeld" class="tab-panel">
-  <main class="container-single">
-    <section class="card">
-      <h2>
-        <span>Hausgeld-Einzahlungen <span id="depositYearLabel">Mär 2026 – Feb 2027</span></span>
-        <span class="badge" style="background:#e2e8f0;color:#0f172a;">Live mit Abrechnung verknüpft</span>
-      </h2>
-      <div class="sub">
-        Trage hier die tatsächlichen Monatszahlungen pro Partei ein (z. B. wenn jemand einen Monat ausgelassen oder erhöht hat). Die Jahressumme wird automatisch in das Abrechnungsergebnis übernommen.
-      </div>
-
-      <div id="quickFillBar" class="deposit-bar no-print"></div>
-
-      <div class="table-wrap">
-        <table id="depositsTable"></table>
-      </div>
-    </section>
-  </main>
-</div>
-
-<footer>
-  © 2026 T1M113 · WEG-Rechner Prototyp (Demo-Ansicht)
-</footer>
-
-<script>
-  const STORAGE_KEY = 'weg_rechner_v03';
-  const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
-
-  function makeMonthly(val) {
-    return Array(12).fill(val);
-  }
-
-  const defaultState = {
-    name: 'WEG Musterstraße 12',
-    year: 2026,
-    startMonth: 2, // 0 = Jan, 2 = Mär (März–Februar)
-    heatType: 'wp',
-    heatBasePct: 30,
-    heatCost: 3420,
-    oilStart: 2000,
-    oilRefill: 3000,
-    oilEnd: 1500,
-    units: [
-      { id: 1, label: 'EG', owner: 'Müller', mea: 3433, area: 82, persons: 2, water: 58, heatMeter: 3200, payments: makeMonthly(230) },
-      { id: 2, label: 'OG', owner: 'Schmidt', mea: 3677, area: 88, persons: 3, water: 71, heatMeter: 3800, payments: makeMonthly(250) },
-      { id: 3, label: 'DG', owner: 'Wagner', mea: 2890, area: 69, persons: 2, water: 56, heatMeter: 2700, payments: makeMonthly(220) }
-    ],
-    costs: [
-      { id: 1, title: 'Gebäudeversicherung', amount: 1240, key: 'mea' },
-      { id: 2, title: 'Wasser & Abwasser', amount: 1850, key: 'water' },
-      { id: 3, title: 'Allgemeinstrom', amount: 480, key: 'mea' },
-      { id: 4, title: 'Müll & Straßenreinigung', amount: 620, key: 'unit' },
-      { id: 5, title: 'Schornsteinfeger & Wartung', amount: 280, key: 'mea' }
-    ]
-  };
-
-  let state = loadState();
-
-  function loadState() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    return structuredClone(defaultState);
-  }
-
-  function saveState() {
-    state.name = document.getElementById('wegName').value;
-    state.year = Number(document.getElementById('wegYear').value) || 2026;
-    state.startMonth = Number(document.getElementById('startMonth').value) || 0;
-    state.heatType = document.getElementById('heatType').value;
-    state.heatBasePct = Math.max(0, Math.min(100, Number(document.getElementById('heatBasePct').value) || 0));
-    state.heatCost = Number(document.getElementById('heatCost').value) || 0;
-    state.oilStart = Number(document.getElementById('oilStart').value) || 0;
-    state.oilRefill = Number(document.getElementById('oilRefill').value) || 0;
-    state.oilEnd = Number(document.getElementById('oilEnd').value) || 0;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }
-
-  function resetDemo() {
-    localStorage.removeItem(STORAGE_KEY);
-    state = structuredClone(defaultState);
-    syncInputs();
-    render();
-  }
-
-  function syncInputs() {
-    document.getElementById('wegName').value = state.name;
-    document.getElementById('wegYear').value = state.year;
-    document.getElementById('startMonth').value = state.startMonth ?? 2;
-    document.getElementById('heatType').value = state.heatType;
-    document.getElementById('heatBasePct').value = state.heatBasePct;
-    document.getElementById('heatCost').value = state.heatCost;
-    document.getElementById('oilStart').value = state.oilStart;
-    document.getElementById('oilRefill').value = state.oilRefill;
-    document.getElementById('oilEnd').value = state.oilEnd;
-  }
-
-  function switchTab(tab, btn) {
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-' + tab).classList.add('active');
-    btn.classList.add('active');
-  }
-
-  function onHeatTypeChange() {
-    saveState();
-    render();
-  }
-
-  function saveAndRender() {
-    saveState();
-    render();
-  }
-
-  function fmt(n) {
-    return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-  }
-
-  function unitVz(u) {
-    return (u.payments || []).reduce((s, v) => s + (Number(v) || 0), 0);
-  }
-
-  function addUnit() {
-    const nextId = Math.max(0, ...state.units.map(u => u.id)) + 1;
-    state.units.push({
-      id: nextId,
-      label: 'WE ' + nextId,
-      owner: 'Neu',
-      mea: 0,
-      area: 0,
-      persons: 1,
-      water: 0,
-      heatMeter: 0,
-      payments: makeMonthly(0)
-    });
-    saveAndRender();
-  }
-
-  function removeUnit(id) {
-    if (state.units.length <= 2) return alert('Mindestens 2 Einheiten für eine WEG nötig.');
-    state.units = state.units.filter(u => u.id !== id);
-    saveAndRender();
-  }
-
-  function updateUnit(id, field, val) {
-    const u = state.units.find(x => x.id === id);
-    if (!u) return;
-    u[field] = (field === 'label' || field === 'owner') ? val : (Number(val) || 0);
-    saveAndRender();
-  }
-
-  function updatePayment(unitId, monthIdx, val) {
-    const u = state.units.find(x => x.id === unitId);
-    if (!u) return;
-    if (!u.payments) u.payments = makeMonthly(0);
-    u.payments[monthIdx] = Number(val) || 0;
-    saveAndRender();
-  }
-
-  function fillUnitMonths(unitId) {
-    const input = document.getElementById('qf_' + unitId);
-    const val = Number(input.value) || 0;
-    const u = state.units.find(x => x.id === unitId);
-    if (!u) return;
-    u.payments = makeMonthly(val);
-    saveAndRender();
-  }
-
-  function addCost() {
-    const nextId = Math.max(0, ...state.costs.map(c => c.id)) + 1;
-    state.costs.push({ id: nextId, title: 'Neuer Kostenpunkt', amount: 0, key: 'mea' });
-    saveAndRender();
-  }
-
-  function removeCost(id) {
-    state.costs = state.costs.filter(c => c.id !== id);
-    saveAndRender();
-  }
-
-  function updateCost(id, field, val) {
-    const c = state.costs.find(x => x.id === id);
-    if (!c) return;
-    c[field] = field === 'amount' ? (Number(val) || 0) : val;
-    saveAndRender();
-  }
-
-  function buildKeyOptions(selected) {
-    const n = state.units.length;
-    let html = `
-      <option value="mea" ${selected === 'mea' ? 'selected' : ''}>Miteigentumsanteil (MEA)</option>
-      <option value="water" ${selected === 'water' ? 'selected' : ''}>Verbrauch (Wasser in m³)</option>
-      <option value="unit" ${selected === 'unit' ? 'selected' : ''}>Pro Wohneinheit (je 1/${n})</option>
-      <option value="persons" ${selected === 'persons' ? 'selected' : ''}>Personenzahl (Kopfzahl)</option>
-      <option value="area" ${selected === 'area' ? 'selected' : ''}>Wohnfläche (m²)</option>
-    `;
-    state.units.forEach(u => {
-      const k = 'direct_' + u.id;
-      html += `<option value="${k}" ${selected === k ? 'selected' : ''}>Direkt: nur ${u.label}</option>`;
-    });
-    return html;
-  }
-
-  function render() {
-    const sm = state.startMonth ?? 2;
-    const periodLabel = sm === 0
-      ? `Jan ${state.year} – Dez ${state.year}`
-      : `${MONTHS[sm]} ${state.year} – ${MONTHS[(sm + 11) % 12]} ${state.year + 1}`;
-    document.getElementById('depositYearLabel').textContent = periodLabel;
-    document.getElementById('resultPeriodLabel').textContent = `Zeitraum: ${periodLabel}`;
-
-    // Öl-Felder ein-/ausblenden
-    const isOil = state.heatType === 'oil';
-    document.getElementById('oilFields').style.display = isOil ? 'grid' : 'none';
-    const consumedOil = Math.max(0, state.oilStart + state.oilRefill - state.oilEnd);
-    const labelMap = { wp: 'Wärmepumpe (Strom)', gas: 'Gas', oil: 'Öl' };
-    document.getElementById('heatHint').textContent = isOil
-      ? `Ölverbrauch: ${consumedOil.toLocaleString('de-DE')} L · Verteilung: ${state.heatBasePct}% MEA / ${100 - state.heatBasePct}% Verbrauch.`
-      : `${labelMap[state.heatType]} · Verteilung: ${state.heatBasePct}% nach MEA (Grundkosten) / ${100 - state.heatBasePct}% nach Zähler (Verbrauch).`;
-
-    // Einheiten rendern
-    const unitsList = document.getElementById('unitsList');
-    unitsList.innerHTML = '';
-    const totalMea = state.units.reduce((s, u) => s + u.mea, 0) || 1;
-    const totalWater = state.units.reduce((s, u) => s + u.water, 0) || 1;
-    const totalHeat = state.units.reduce((s, u) => s + u.heatMeter, 0) || 1;
-    const totalPersons = state.units.reduce((s, u) => s + u.persons, 0) || 1;
-    const totalArea = state.units.reduce((s, u) => s + u.area, 0) || 1;
-
-    state.units.forEach(u => {
-      const div = document.createElement('div');
-      div.className = 'unit-item';
-      div.innerHTML = `
-        <div class="unit-top">
-          <input type="text" value="${u.label}" oninput="updateUnit(${u.id}, 'label', this.value)" style="width:70px;font-weight:700;" />
-          <input type="text" value="${u.owner}" oninput="updateUnit(${u.id}, 'owner', this.value)" placeholder="Eigentümer" />
-          <button class="btn btn-del no-print" onclick="removeUnit(${u.id})" title="Entfernen">✕</button>
-        </div>
-        <div class="unit-row-3">
-          <div><label>MEA</label><input type="number" value="${u.mea}" oninput="updateUnit(${u.id}, 'mea', this.value)" /></div>
-          <div><label>Fläche (m²)</label><input type="number" value="${u.area}" oninput="updateUnit(${u.id}, 'area', this.value)" /></div>
-          <div><label>Personen</label><input type="number" value="${u.persons}" oninput="updateUnit(${u.id}, 'persons', this.value)" /></div>
-        </div>
-        <div class="unit-row">
-          <div><label>Wasser (m³)</label><input type="number" value="${u.water}" oninput="updateUnit(${u.id}, 'water', this.value)" /></div>
-          <div><label>Wärmezähler (kWh)</label><input type="number" value="${u.heatMeter}" oninput="updateUnit(${u.id}, 'heatMeter', this.value)" /></div>
-        </div>
-      `;
-      unitsList.appendChild(div);
-    });
-    document.getElementById('meaTotal').textContent = state.units.reduce((s, u) => s + u.mea, 0).toLocaleString('de-DE');
-
-    // Kosten-Editor rendern
-    const editBody = document.getElementById('costsEditBody');
-    editBody.innerHTML = '';
-    state.costs.forEach(c => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><input type="text" value="${c.title}" oninput="updateCost(${c.id}, 'title', this.value)" /></td>
-        <td style="width:105px"><input type="number" step="0.01" value="${c.amount}" oninput="updateCost(${c.id}, 'amount', this.value)" /></td>
-        <td style="width:210px">
-          <select onchange="updateCost(${c.id}, 'key', this.value)">
-            ${buildKeyOptions(c.key)}
-          </select>
-        </td>
-        <td class="no-print" style="width:30px"><button class="btn btn-del" onclick="removeCost(${c.id})">✕</button></td>
-      `;
-      editBody.appendChild(tr);
-    });
-
-    // Verteilung berechnen
-    const unitTotals = {};
-    state.units.forEach(u => unitTotals[u.id] = 0);
-
-    const rows = [];
-    const basePart = state.heatCost * (state.heatBasePct / 100);
-    const varPart = state.heatCost - basePart;
-    const heatRow = { title: `Heizung: ${labelMap[state.heatType]} (${state.heatBasePct}/${100 - state.heatBasePct})`, amount: state.heatCost, shares: {} };
-    state.units.forEach(u => {
-      const val = basePart * (u.mea / totalMea) + varPart * (u.heatMeter / totalHeat);
-      heatRow.shares[u.id] = val;
-      unitTotals[u.id] += val;
-    });
-    rows.push(heatRow);
-
-    state.costs.forEach(c => {
-      const r = { title: c.title, amount: c.amount, shares: {} };
-      state.units.forEach(u => {
-        let share = 0;
-        if (c.key === 'mea') share = c.amount * (u.mea / totalMea);
-        else if (c.key === 'water') share = c.amount * (u.water / totalWater);
-        else if (c.key === 'unit') share = c.amount / state.units.length;
-        else if (c.key === 'persons') share = c.amount * (u.persons / totalPersons);
-        else if (c.key === 'area') share = c.amount * (u.area / totalArea);
-        else if (c.key.startsWith('direct_')) {
-          const targetId = Number(c.key.replace('direct_', ''));
-          share = (u.id === targetId) ? c.amount : 0;
+    const defaultState = {
+      name: 'WEG Musterstraße 12',
+      year: 2026,
+      startMonth: 2, // 2 = März (Mär–Feb)
+      heatType: 'wp',
+      heatBasePct: 30,
+      heatCost: 3420,
+      oilStart: 2000,
+      oilRefill: 3000,
+      oilEnd: 1500,
+      units: [
+        {
+          id: 1, label: 'EG', owner: 'Müller', mea: 3433, area: 82, persons: 2,
+          payments: makeMonthly(230),
+          meters: {
+            kaltwasser: { nr: 'KW-101', date: '2027-02-28', start: 120, end: 178 },
+            warmwasser: { nr: 'WW-101', date: '2027-02-28', start: 45,  end: 67 },
+            waerme:     { nr: 'WM-101', date: '2027-02-28', start: 12400, end: 15600 }
+          }
+        },
+        {
+          id: 2, label: 'OG', owner: 'Schmidt', mea: 3677, area: 88, persons: 3,
+          payments: makeMonthly(250),
+          meters: {
+            kaltwasser: { nr: 'KW-102', date: '2027-02-28', start: 210, end: 281 },
+            warmwasser: { nr: 'WW-102', date: '2027-02-28', start: 88,  end: 117 },
+            waerme:     { nr: 'WM-102', date: '2027-02-28', start: 18500, end: 22300 }
+          }
+        },
+        {
+          id: 3, label: 'DG', owner: 'Wagner', mea: 2890, area: 69, persons: 2,
+          payments: makeMonthly(220),
+          meters: {
+            kaltwasser: { nr: 'KW-103', date: '2027-02-28', start: 95,  end: 151 },
+            warmwasser: { nr: 'WW-103', date: '2027-02-28', start: 32,  end: 50 },
+            waerme:     { nr: 'WM-103', date: '2027-02-28', start: 9100, end: 11800 }
+          }
         }
-        r.shares[u.id] = share;
+      ],
+      generalMeters: {
+        hauptwasser:    { label: 'Hauptwasserzähler', unit: 'm³',  nr: 'HW-001', date: '2027-02-28', start: 425,   end: 681 },
+        allgemeinstrom: { label: 'Allgemeinstrom',    unit: 'kWh', nr: 'AS-001', date: '2027-02-28', start: 4210,  end: 5490 },
+        wpStrom:        { label: 'Wärmepumpenstrom',  unit: 'kWh', nr: 'WP-001', date: '2027-02-28', start: 15400, end: 25100 }
+      },
+      customMeters: [
+        { id: 1, name: 'Gartenwasser', nr: 'GW-01', date: '2027-02-28', start: 14, end: 26, unit: 'm³' }
+      ],
+      costs: [
+        { id: 1, title: 'Gebäudeversicherung',        amount: 1240, key: 'mea' },
+        { id: 2, title: 'Wasser & Abwasser',          amount: 1850, key: 'water' },
+        { id: 3, title: 'Allgemeinstrom',             amount: 480,  key: 'mea' },
+        { id: 4, title: 'Müll & Straßenreinigung',    amount: 620,  key: 'unit' },
+        { id: 5, title: 'Schornsteinfeger & Wartung', amount: 280,  key: 'mea' }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.warn('localStorage konnte nicht geladen werden:', e);
+      }
+      return structuredClone(defaultState);
+    }
+
+    function saveState() {
+      try {
+        state.name = document.getElementById('wegName').value;
+        state.year = Number(document.getElementById('wegYear').value) || 2026;
+        state.startMonth = Number(document.getElementById('startMonth').value) || 0;
+        state.heatType = document.getElementById('heatType').value;
+        state.heatBasePct = Math.max(0, Math.min(100, Number(document.getElementById('heatBasePct').value) || 0));
+        state.heatCost = Number(document.getElementById('heatCost').value) || 0;
+        state.oilStart = Number(document.getElementById('oilStart').value) || 0;
+        state.oilRefill = Number(document.getElementById('oilRefill').value) || 0;
+        state.oilEnd = Number(document.getElementById('oilEnd').value) || 0;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('localStorage konnte nicht gespeichert werden:', e);
+      }
+    }
+
+    function syncInputs() {
+      document.getElementById('wegName').value = state.name;
+      document.getElementById('wegYear').value = state.year;
+      document.getElementById('startMonth').value = state.startMonth ?? 2;
+      document.getElementById('heatType').value = state.heatType;
+      document.getElementById('heatBasePct').value = state.heatBasePct;
+      document.getElementById('heatCost').value = state.heatCost;
+      document.getElementById('oilStart').value = state.oilStart;
+      document.getElementById('oilRefill').value = state.oilRefill;
+      document.getElementById('oilEnd').value = state.oilEnd;
+    }
+
+    function saveAndRender() {
+      saveState();
+      render();
+    }
+
+    function saveAndCalc() {
+      saveState();
+      updateCalculations();
+    }
+
+    function openResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+
+    function confirmResetDemo() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      state = structuredClone(defaultState);
+      syncInputs();
+      render();
+      closeResetModal();
+      showToast('Demo-Daten wurden zurückgesetzt.');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== 'tab-' + tabName);
+        p.classList.toggle('block', p.id === 'tab-' + tabName);
+      });
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tabName;
+        b.classList.toggle('border-blue-500', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('border-transparent', !active);
+        b.classList.toggle('text-slate-400', !active);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Use non-breaking space (\u00A0) so € NEVER wraps onto the next line
+    function fmt(n) {
+      return Number(n).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00A0€';
+    }
+
+    function fmtNum(n) {
+      return Number(n).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+    }
+
+    function calcDiff(m) {
+      const start = Number(m?.start) || 0;
+      const end = Number(m?.end) || 0;
+      return {
+        value: Math.max(0, end - start),
+        invalid: end < start
+      };
+    }
+
+    function unitVz(u) {
+      return (u.payments || []).reduce((s, v) => s + (Number(v) || 0), 0);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function buildKeyOptions(selected) {
+      const n = state.units.length;
+      let html = `
+        <option value="mea" ${selected === 'mea' ? 'selected' : ''}>Miteigentumsanteil (MEA)</option>
+        <option value="water" ${selected === 'water' ? 'selected' : ''}>Verbrauch (Gesamtwasser in m³)</option>
+        <option value="kaltwasser" ${selected === 'kaltwasser' ? 'selected' : ''}>Verbrauch (Kaltwasser in m³)</option>
+        <option value="warmwasser" ${selected === 'warmwasser' ? 'selected' : ''}>Verbrauch (Warmwasser in m³)</option>
+        <option value="unit" ${selected === 'unit' ? 'selected' : ''}>Pro Wohneinheit (je 1/${n})</option>
+        <option value="persons" ${selected === 'persons' ? 'selected' : ''}>Personenzahl (Kopfzahl)</option>
+        <option value="area" ${selected === 'area' ? 'selected' : ''}>Wohnfläche (m²)</option>
+      `;
+      state.units.forEach(u => {
+        const k = 'direct_' + u.id;
+        html += `<option value="${k}" ${selected === k ? 'selected' : ''}>Direkt: nur ${escapeHtml(u.label)}</option>`;
+      });
+      return html;
+    }
+
+    // Unit CRUD
+    function addUnit() {
+      const nextId = Math.max(0, ...state.units.map(u => u.id)) + 1;
+      const d = getDefaultDates(state.startMonth ?? 2, state.year);
+      state.units.push({
+        id: nextId,
+        label: 'WE ' + nextId,
+        owner: 'Neu',
+        mea: 0,
+        area: 0,
+        persons: 1,
+        payments: makeMonthly(0),
+        meters: {
+          kaltwasser: { nr: 'KW-10' + nextId, date: d.end, start: 0, end: 0 },
+          warmwasser: { nr: 'WW-10' + nextId, date: d.end, start: 0, end: 0 },
+          waerme:     { nr: 'WM-10' + nextId, date: d.end, start: 0, end: 0 }
+        }
+      });
+      saveAndRender();
+      showToast('Neue Einheit hinzugefügt.');
+    }
+
+    function removeUnit(id) {
+      if (state.units.length <= 2) {
+        showToast('Mindestens 2 Einheiten sind für eine WEG erforderlich.');
+        return;
+      }
+      state.units = state.units.filter(u => u.id !== id);
+      saveAndRender();
+    }
+
+    function updateUnit(id, field, val) {
+      const u = state.units.find(x => x.id === id);
+      if (!u) return;
+      u[field] = (field === 'label' || field === 'owner') ? val : (Number(val) || 0);
+      saveState();
+      if (field === 'label' || field === 'owner') {
+        document.querySelectorAll(`[data-unit-label="${id}"]`).forEach(el => el.textContent = u.label);
+        document.querySelectorAll(`[data-unit-owner="${id}"]`).forEach(el => el.textContent = u.owner);
+      }
+      if (field === 'area' || field === 'persons') {
+        const badge = document.getElementById(`meter_unit_meta_${id}`);
+        if (badge) badge.textContent = `${u.area} m² · ${u.persons} Pers.`;
+      }
+      updateCalculations();
+    }
+
+    // Cost CRUD
+    function addCost() {
+      const nextId = Math.max(0, ...state.costs.map(c => c.id)) + 1;
+      state.costs.push({ id: nextId, title: 'Neuer Kostenpunkt', amount: 0, key: 'mea' });
+      saveAndRender();
+    }
+
+    function removeCost(id) {
+      state.costs = state.costs.filter(c => c.id !== id);
+      saveAndRender();
+    }
+
+    function updateCost(id, field, val) {
+      const c = state.costs.find(x => x.id === id);
+      if (!c) return;
+      c[field] = field === 'amount' ? (Number(val) || 0) : val;
+      saveState();
+      updateCalculations();
+    }
+
+    // Meter CRUD
+    function updateUnitMeter(unitId, meterKey, field, val) {
+      const u = state.units.find(x => x.id === unitId);
+      if (!u || !u.meters || !u.meters[meterKey]) return;
+      u.meters[meterKey][field] = (field === 'start' || field === 'end') ? (Number(val) || 0) : val;
+      saveState();
+      updateCalculations();
+    }
+
+    function updateGeneralMeter(meterKey, field, val) {
+      const m = state.generalMeters[meterKey];
+      if (!m) return;
+      m[field] = (field === 'start' || field === 'end') ? (Number(val) || 0) : val;
+      saveState();
+      updateCalculations();
+    }
+
+    function addCustomMeter() {
+      if (!state.customMeters) state.customMeters = [];
+      const nextId = Math.max(0, ...state.customMeters.map(m => m.id)) + 1;
+      const d = getDefaultDates(state.startMonth ?? 2, state.year);
+      state.customMeters.push({
+        id: nextId,
+        name: 'Neuer Zähler',
+        nr: '',
+        date: d.end,
+        start: 0,
+        end: 0,
+        unit: 'm³'
+      });
+      saveAndRender();
+    }
+
+    function removeCustomMeter(id) {
+      state.customMeters = (state.customMeters || []).filter(m => m.id !== id);
+      saveAndRender();
+    }
+
+    function updateCustomMeter(id, field, val) {
+      const m = (state.customMeters || []).find(x => x.id === id);
+      if (!m) return;
+      m[field] = (field === 'start' || field === 'end') ? (Number(val) || 0) : val;
+      saveState();
+      updateCalculations();
+    }
+
+    // Hausgeld CRUD
+    function updatePayment(unitId, monthIdx, val) {
+      const u = state.units.find(x => x.id === unitId);
+      if (!u) return;
+      if (!u.payments) u.payments = makeMonthly(0);
+      u.payments[monthIdx] = Number(val) || 0;
+      saveState();
+      updateCalculations();
+    }
+
+    function fillUnitMonths(unitId) {
+      const input = document.getElementById('qf_' + unitId);
+      const val = Number(input?.value) || 0;
+      const u = state.units.find(x => x.id === unitId);
+      if (!u) return;
+      u.payments = makeMonthly(val);
+      saveAndRender();
+      showToast(`${u.label}: ${fmt(val)} für alle 12 Monate übernommen.`);
+    }
+
+    // Structural render: rebuilds input DOM ONLY on load, add/remove, reset, startMonth change, or quick-fill
+    function render() {
+      // 1. Render Left Column: Einheiten & Schlüssel
+      const unitsList = document.getElementById('unitsList');
+      unitsList.innerHTML = '';
+      state.units.forEach(u => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-50 border border-slate-200 rounded-xl p-3';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <input
+              type="text"
+              value="${escapeHtml(u.label)}"
+              oninput="updateUnit(${u.id}, 'label', this.value)"
+              class="w-16 bg-white border border-slate-200 rounded-lg px-2 py-1 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <input
+              type="text"
+              value="${escapeHtml(u.owner)}"
+              placeholder="Eigentümer"
+              oninput="updateUnit(${u.id}, 'owner', this.value)"
+              class="flex-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button
+              type="button"
+              onclick="removeUnit(${u.id})"
+              title="Einheit entfernen"
+              class="no-print text-slate-400 hover:text-red-600 p-1 rounded transition"
+            >✕</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 mt-2">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-0.5">MEA</label>
+              <input type="number" value="${u.mea}" oninput="updateUnit(${u.id}, 'mea', this.value)" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-0.5">Fläche (m²)</label>
+              <input type="number" value="${u.area}" oninput="updateUnit(${u.id}, 'area', this.value)" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-0.5">Personen</label>
+              <input type="number" value="${u.persons}" oninput="updateUnit(${u.id}, 'persons', this.value)" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+          <div class="mt-2.5 pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
+            <div class="flex items-center justify-between text-slate-700">
+              <span>Kaltwasser:</span>
+              <span id="unit_kw_${u.id}" class="font-semibold tabular-nums whitespace-nowrap">0 m³</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-700">
+              <span>Warmwasser:</span>
+              <span id="unit_ww_${u.id}" class="font-semibold tabular-nums whitespace-nowrap">0 m³</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-500 text-[11px]">
+              <span>Gesamtwasser:</span>
+              <span id="unit_tw_${u.id}" class="font-medium tabular-nums whitespace-nowrap">0 m³</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-700">
+              <span>Heizung / Wärme:</span>
+              <span id="unit_wm_${u.id}" class="font-semibold tabular-nums whitespace-nowrap">0 kWh</span>
+            </div>
+            <div class="pt-1 text-right no-print">
+              <button type="button" onclick="switchTab('zaehler')" class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 underline">
+                Zählerstände bearbeiten →
+              </button>
+            </div>
+          </div>
+        `;
+        unitsList.appendChild(card);
+      });
+
+      // 2. Render Middle Column: Editable Costs (wider Kostenart column)
+      const editBody = document.getElementById('costsEditBody');
+      editBody.innerHTML = '';
+      state.costs.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-1.5 pl-3 pr-2">
+            <input
+              type="text"
+              value="${escapeHtml(c.title)}"
+              oninput="updateCost(${c.id}, 'title', this.value)"
+              class="w-full bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+            />
+          </td>
+          <td class="py-1.5 px-2">
+            <input
+              type="number"
+              step="0.01"
+              value="${c.amount}"
+              oninput="updateCost(${c.id}, 'amount', this.value)"
+              class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-sm text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </td>
+          <td class="py-1.5 px-2">
+            <select
+              onchange="updateCost(${c.id}, 'key', this.value)"
+              class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              ${buildKeyOptions(c.key)}
+            </select>
+          </td>
+          <td class="py-1.5 pr-2 pl-1 text-center no-print">
+            <button
+              type="button"
+              onclick="removeCost(${c.id})"
+              title="Kostenpunkt entfernen"
+              class="text-slate-400 hover:text-red-600 p-1 rounded transition"
+            >✕</button>
+          </td>
+        `;
+        editBody.appendChild(tr);
+      });
+
+      const costCountEl = document.getElementById('costCountLabel');
+      if (costCountEl) {
+        costCountEl.textContent = `${state.costs.length} ${state.costs.length === 1 ? 'Position' : 'Positionen'}`;
+      }
+
+      // 3. Render Tab 2: Hausgeld-Einzahlungen inputs
+      const sm = state.startMonth ?? 2;
+      const qf = document.getElementById('quickFillBar');
+      qf.innerHTML = state.units.map(u => `
+        <div class="flex items-end gap-2 bg-white border border-slate-200 rounded-lg p-2">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-0.5"><span data-unit-label="${u.id}">${escapeHtml(u.label)}</span> Abschlag (€)</label>
+            <input type="number" id="qf_${u.id}" value="${u.payments ? u.payments[0] : 0}" class="w-24 border border-slate-200 rounded-md px-2 py-1 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <button type="button" onclick="fillUnitMonths(${u.id})" class="bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 rounded-md px-2.5 py-1 text-xs font-semibold transition whitespace-nowrap">
+            Auf alle 12 Monate
+          </button>
+        </div>
+      `).join('');
+
+      const dt = document.getElementById('depositsTable');
+      let dHtml = `<thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600"><tr>
+        <th class="py-2.5 px-3 text-left">Monat</th>`;
+      state.units.forEach(u => {
+        dHtml += `<th class="py-2.5 px-3 text-right"><span data-unit-label="${u.id}">${escapeHtml(u.label)}</span> (<span data-unit-owner="${u.id}">${escapeHtml(u.owner)}</span>)</th>`;
+      });
+      dHtml += `<th class="py-2.5 px-3 text-right">Monatssumme</th></tr></thead><tbody class="divide-y divide-slate-100">`;
+
+      for (let i = 0; i < 12; i++) {
+        const mIdx = (sm + i) % 12;
+        const yOffset = Math.floor((sm + i) / 12);
+        const mLabel = `${MONTHS[mIdx]} ${state.year + yOffset}`;
+        dHtml += `<tr><td class="py-2 px-3 font-semibold text-slate-800 whitespace-nowrap">${mLabel}</td>`;
+        state.units.forEach(u => {
+          const val = u.payments ? (Number(u.payments[i]) || 0) : 0;
+          dHtml += `<td class="py-1.5 px-3 text-right">
+            <input type="number" step="0.01" value="${val}" oninput="updatePayment(${u.id}, ${i}, this.value)" class="w-28 inline-block border border-slate-200 rounded-lg px-2 py-1 text-sm text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </td>`;
+        });
+        dHtml += `<td id="dep_row_sum_${i}" class="py-2 px-3 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">0,00&nbsp;€</td></tr>`;
+      }
+
+      dHtml += `</tbody><tfoot class="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900"><tr>
+        <td class="py-2.5 px-3">JAHRESSUMME</td>`;
+      state.units.forEach(u => {
+        dHtml += `<td id="dep_unit_sum_${u.id}" class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">0,00&nbsp;€</td>`;
+      });
+      dHtml += `<td id="dep_grand_sum" class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">0,00&nbsp;€</td></tr></tfoot>`;
+      dt.innerHTML = dHtml;
+
+      // 4. Render Tab 3: Wohnungszähler inputs
+      const grid = document.getElementById('unitMetersGrid');
+      grid.innerHTML = '';
+      const meterDefs = [
+        { key: 'kaltwasser', title: 'Kaltwasser',      unit: 'm³' },
+        { key: 'warmwasser', title: 'Warmwasser',      unit: 'm³' },
+        { key: 'waerme',     title: 'Heizung / Wärme', unit: 'kWh' }
+      ];
+
+      state.units.forEach(u => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5';
+        let inner = `
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <strong class="text-sm font-bold text-slate-900">
+              <span data-unit-label="${u.id}">${escapeHtml(u.label)}</span> – <span data-unit-owner="${u.id}">${escapeHtml(u.owner)}</span>
+            </strong>
+            <span id="meter_unit_meta_${u.id}" class="text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 px-2 py-0.5 rounded-full whitespace-nowrap">
+              ${u.area} m² · ${u.persons} Pers.
+            </span>
+          </div>
+        `;
+        meterDefs.forEach(md => {
+          const m = u.meters[md.key];
+          inner += `
+            <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-800">${md.title}</span>
+                <span id="meter_badge_${u.id}_${md.key}" class="text-xs font-bold px-2 py-0.5 rounded-full tabular-nums whitespace-nowrap bg-blue-100 text-blue-700">
+                  Verbrauch: 0 ${md.unit}
+                </span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Zählernummer</label>
+                  <input type="text" value="${escapeHtml(m.nr || '')}" oninput="updateUnitMeter(${u.id}, '${md.key}', 'nr', this.value)" class="w-full border border-slate-200 rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Ablesedatum</label>
+                  <input type="date" value="${escapeHtml(m.date || '')}" oninput="updateUnitMeter(${u.id}, '${md.key}', 'date', this.value)" class="w-full border border-slate-200 rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Anfangsstand (${md.unit})</label>
+                  <input type="number" step="0.01" value="${m.start}" oninput="updateUnitMeter(${u.id}, '${md.key}', 'start', this.value)" class="w-full border border-slate-200 rounded-md px-2 py-1 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Endstand (${md.unit})</label>
+                  <input type="number" step="0.01" value="${m.end}" oninput="updateUnitMeter(${u.id}, '${md.key}', 'end', this.value)" class="w-full border border-slate-200 rounded-md px-2 py-1 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+              <div id="meter_warn_${u.id}_${md.key}" class="hidden mt-1.5 text-[11px] font-semibold text-red-700 bg-red-50 rounded px-2 py-1">
+                Achtung: Endstand liegt unter dem Anfangsstand!
+              </div>
+            </div>
+          `;
+        });
+        card.innerHTML = inner;
+        grid.appendChild(card);
+      });
+
+      // 5. Render Tab 3: General house meters inputs
+      const gt = document.getElementById('generalMetersTable');
+      let gHtml = `<thead><tr class="border-b border-slate-200 text-left text-xs font-semibold text-slate-500">
+        <th class="py-2 pr-2 min-w-[160px]">Zähler</th>
+        <th class="py-2 px-2 min-w-[110px]">Zählernr.</th>
+        <th class="py-2 px-2 min-w-[135px]">Datum</th>
+        <th class="py-2 px-2 min-w-[110px] text-right">Anfangsstand</th>
+        <th class="py-2 px-2 min-w-[110px] text-right">Endstand</th>
+        <th class="py-2 pl-2 text-right min-w-[120px]">Verbrauch</th>
+      </tr></thead><tbody class="divide-y divide-slate-100">`;
+
+      Object.entries(state.generalMeters).forEach(([key, gm]) => {
+        gHtml += `<tr>
+          <td class="py-2 pr-2 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(gm.label)}</td>
+          <td class="py-2 px-2"><input type="text" value="${escapeHtml(gm.nr || '')}" oninput="updateGeneralMeter('${key}', 'nr', this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+          <td class="py-2 px-2"><input type="date" value="${escapeHtml(gm.date || '')}" oninput="updateGeneralMeter('${key}', 'date', this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+          <td class="py-2 px-2"><input type="number" step="0.01" value="${gm.start}" oninput="updateGeneralMeter('${key}', 'start', this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+          <td class="py-2 px-2"><input type="number" step="0.01" value="${gm.end}" oninput="updateGeneralMeter('${key}', 'end', this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+          <td class="py-2 pl-2 text-right">
+            <span id="gm_badge_${key}" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full tabular-nums whitespace-nowrap bg-blue-100 text-blue-700">
+              0 ${gm.unit}
+            </span>
+          </td>
+        </tr>`;
+      });
+      gHtml += `</tbody>`;
+      gt.innerHTML = gHtml;
+
+      // 6. Render Tab 3: Custom Meters inputs
+      const cb = document.getElementById('customMetersBody');
+      cb.innerHTML = '';
+      if (!state.customMeters || state.customMeters.length === 0) {
+        cb.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-xs text-slate-400">Keine weiteren Zähler angelegt. Klicke auf „+ Weiteren Zähler hinzufügen“, um z. B. Gartenwasser oder eine Wallbox zu erfassen.</td></tr>`;
+      } else {
+        state.customMeters.forEach(cm => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="py-1.5 pr-2"><input type="text" value="${escapeHtml(cm.name)}" oninput="updateCustomMeter(${cm.id}, 'name', this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+            <td class="py-1.5 px-2"><input type="text" value="${escapeHtml(cm.nr || '')}" oninput="updateCustomMeter(${cm.id}, 'nr', this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+            <td class="py-1.5 px-2"><input type="date" value="${escapeHtml(cm.date || '')}" oninput="updateCustomMeter(${cm.id}, 'date', this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+            <td class="py-1.5 px-2"><input type="number" step="0.01" value="${cm.start}" oninput="updateCustomMeter(${cm.id}, 'start', this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+            <td class="py-1.5 px-2"><input type="number" step="0.01" value="${cm.end}" oninput="updateCustomMeter(${cm.id}, 'end', this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" /></td>
+            <td class="py-1.5 px-2">
+              <select onchange="updateCustomMeter(${cm.id}, 'unit', this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="m³" ${cm.unit === 'm³' ? 'selected' : ''}>m³</option>
+                <option value="kWh" ${cm.unit === 'kWh' ? 'selected' : ''}>kWh</option>
+                <option value="L" ${cm.unit === 'L' ? 'selected' : ''}>L</option>
+              </select>
+            </td>
+            <td class="py-1.5 px-2 text-right">
+              <span id="cm_badge_${cm.id}" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full tabular-nums whitespace-nowrap bg-blue-100 text-blue-700">
+                0 ${escapeHtml(cm.unit)}
+              </span>
+            </td>
+            <td class="py-1.5 pl-1 text-center no-print">
+              <button type="button" onclick="removeCustomMeter(${cm.id})" title="Zähler entfernen" class="text-slate-400 hover:text-red-600 p-1 rounded transition">✕</button>
+            </td>
+          `;
+          cb.appendChild(tr);
+        });
+      }
+
+      updateCalculations();
+    }
+
+    // Pure display update: NEVER destroys or rebuilds <input> elements
+    function updateCalculations() {
+      const sm = state.startMonth ?? 2;
+      const periodLabel = sm === 0
+        ? `Jan ${state.year} – Dez ${state.year}`
+        : `${MONTHS[sm]} ${state.year} – ${MONTHS[(sm + 11) % 12]} ${state.year + 1}`;
+
+      document.getElementById('resultPeriodLabel').textContent = `Zeitraum: ${periodLabel}`;
+      document.getElementById('meterPeriodBadge').textContent = periodLabel;
+      document.getElementById('depositYearLabel').textContent = periodLabel;
+
+      // Heating type hint & oil fields
+      const isOil = state.heatType === 'oil';
+      document.getElementById('oilFields').classList.toggle('hidden', !isOil);
+      const consumedOil = Math.max(0, (Number(state.oilStart) || 0) + (Number(state.oilRefill) || 0) - (Number(state.oilEnd) || 0));
+      const heatLabelMap = { wp: 'Wärmepumpe (Strom)', gas: 'Gas', oil: 'Öl' };
+      const varPct = Math.max(0, 100 - state.heatBasePct);
+      document.getElementById('heatHint').textContent = isOil
+        ? `Ölverbrauch: ${fmtNum(consumedOil)} L · Formel: ${state.heatBasePct}% MEA / ${varPct}% Wärme-Verbrauch.`
+        : `${heatLabelMap[state.heatType]} · Formel: ${state.heatBasePct}% MEA / ${varPct}% Wärme-Verbrauch.`;
+
+      // Calculate meter differences per unit and update badges in-place
+      const unitStats = {};
+      let sumKw = 0, sumWw = 0, sumTotalWater = 0, sumWaerme = 0;
+      const meterUnits = { kaltwasser: 'm³', warmwasser: 'm³', waerme: 'kWh' };
+
+      state.units.forEach(u => {
+        const kw = calcDiff(u.meters?.kaltwasser);
+        const ww = calcDiff(u.meters?.warmwasser);
+        const wm = calcDiff(u.meters?.waerme);
+        const totalW = kw.value + ww.value;
+        unitStats[u.id] = { kw, ww, wm, totalWater: totalW };
+        sumKw += kw.value;
+        sumWw += ww.value;
+        sumTotalWater += totalW;
+        sumWaerme += wm.value;
+
+        const kwEl = document.getElementById(`unit_kw_${u.id}`);
+        if (kwEl) kwEl.textContent = `${fmtNum(kw.value)} m³`;
+        const wwEl = document.getElementById(`unit_ww_${u.id}`);
+        if (wwEl) wwEl.textContent = `${fmtNum(ww.value)} m³`;
+        const twEl = document.getElementById(`unit_tw_${u.id}`);
+        if (twEl) twEl.textContent = `${fmtNum(totalW)} m³`;
+        const wmEl = document.getElementById(`unit_wm_${u.id}`);
+        if (wmEl) wmEl.textContent = `${fmtNum(wm.value)} kWh`;
+
+        [['kaltwasser', kw], ['warmwasser', ww], ['waerme', wm]].forEach(([mKey, diff]) => {
+          const badge = document.getElementById(`meter_badge_${u.id}_${mKey}`);
+          if (badge) {
+            badge.textContent = `Verbrauch: ${fmtNum(diff.value)} ${meterUnits[mKey]}`;
+            badge.className = `text-xs font-bold px-2 py-0.5 rounded-full tabular-nums whitespace-nowrap ${diff.invalid ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`;
+          }
+          const warn = document.getElementById(`meter_warn_${u.id}_${mKey}`);
+          if (warn) warn.classList.toggle('hidden', !diff.invalid);
+        });
+      });
+
+      // Tab 3 general meter badges
+      Object.entries(state.generalMeters).forEach(([key, gm]) => {
+        const diff = calcDiff(gm);
+        const badge = document.getElementById(`gm_badge_${key}`);
+        if (badge) {
+          badge.textContent = `${fmtNum(diff.value)} ${gm.unit}`;
+          badge.className = `inline-block text-xs font-bold px-2.5 py-0.5 rounded-full tabular-nums whitespace-nowrap ${diff.invalid ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`;
+        }
+      });
+
+      // Tab 3 custom meter badges
+      (state.customMeters || []).forEach(cm => {
+        const diff = calcDiff(cm);
+        const badge = document.getElementById(`cm_badge_${cm.id}`);
+        if (badge) {
+          badge.textContent = `${fmtNum(diff.value)} ${cm.unit}`;
+          badge.className = `inline-block text-xs font-bold px-2.5 py-0.5 rounded-full tabular-nums whitespace-nowrap ${diff.invalid ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`;
+        }
+      });
+
+      // Water Reconciliation Box
+      const hwDiff = calcDiff(state.generalMeters.hauptwasser).value;
+      const waterDelta = hwDiff - sumTotalWater;
+      const isOk = Math.abs(waterDelta) <= 5;
+      document.getElementById('waterComparisonBanner').innerHTML = `
+        <div class="rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm ${isOk ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}">
+          <div>
+            <strong>Wasser-Abgleich:</strong>
+            Summe Wohnungen (Kaltwasser ${fmtNum(sumKw)} + Warmwasser ${fmtNum(sumWw)}) = <strong>${fmtNum(sumTotalWater)} m³</strong>
+            vs. Hauptwasserzähler = <strong>${fmtNum(hwDiff)} m³</strong>
+          </div>
+          <div class="font-bold tabular-nums whitespace-nowrap">
+            Differenz: ${waterDelta > 0 ? '+' : ''}${fmtNum(waterDelta)} m³
+            <span class="ml-1 font-semibold">${isOk ? '✓ Plausibel' : '⚠ Abweichung prüfen (z. B. Gartenwasser)'}</span>
+          </div>
+        </div>
+      `;
+
+      // Totals & MEA warning
+      const rawMeaSum = state.units.reduce((s, u) => s + (Number(u.mea) || 0), 0);
+      const totalMea = rawMeaSum || 1;
+      const totalPersons = state.units.reduce((s, u) => s + (Number(u.persons) || 0), 0) || 1;
+      const totalArea = state.units.reduce((s, u) => s + (Number(u.area) || 0), 0) || 1;
+      const safeWater = sumTotalWater || 1;
+      const safeKw = sumKw || 1;
+      const safeWw = sumWw || 1;
+      const safeWaerme = sumWaerme || 1;
+
+      document.getElementById('meaTotal').textContent = rawMeaSum.toLocaleString('de-DE');
+      document.getElementById('meaWarning').classList.toggle('hidden', rawMeaSum === 1000 || rawMeaSum === 10000);
+
+      // Compute distribution
+      const unitTotals = {};
+      state.units.forEach(u => unitTotals[u.id] = 0);
+
+      const distRows = [];
+      const basePart = state.heatCost * (state.heatBasePct / 100);
+      const varPart = state.heatCost - basePart;
+      const heatRow = {
+        title: `Heizung: ${heatLabelMap[state.heatType]} (${state.heatBasePct}/${varPct})`,
+        amount: state.heatCost,
+        shares: {}
+      };
+      state.units.forEach(u => {
+        const share = basePart * ((Number(u.mea) || 0) / totalMea) + varPart * (unitStats[u.id].wm.value / safeWaerme);
+        heatRow.shares[u.id] = share;
         unitTotals[u.id] += share;
       });
-      rows.push(r);
-    });
+      distRows.push(heatRow);
 
-    // Vorschau-Tabelle rendern
-    const rt = document.getElementById('resultTable');
-    let thead = `<thead><tr><th>Position</th><th class="num">Gesamt</th>`;
-    state.units.forEach(u => thead += `<th class="num">${u.label}</th>`);
-    thead += `</tr></thead>`;
-
-    let tbody = `<tbody>`;
-    rows.forEach(r => {
-      tbody += `<tr><td>${r.title}</td><td class="num">${fmt(r.amount)}</td>`;
-      state.units.forEach(u => tbody += `<td class="num">${fmt(r.shares[u.id])}</td>`);
-      tbody += `</tr>`;
-    });
-    tbody += `</tbody>`;
-
-    const grandTotal = rows.reduce((s, r) => s + r.amount, 0);
-    let tfoot = `<tfoot><tr><td>GESAMT</td><td class="num">${fmt(grandTotal)}</td>`;
-    state.units.forEach(u => tfoot += `<td class="num">${fmt(unitTotals[u.id])}</td>`);
-    tfoot += `</tr></tfoot>`;
-    rt.innerHTML = thead + tbody + tfoot;
-
-    // Ergebnis-Spalte rendern
-    const totalVz = state.units.reduce((s, u) => s + unitVz(u), 0);
-    const totalBalance = totalVz - grandTotal;
-    document.getElementById('kpiTotalCost').textContent = fmt(grandTotal);
-    document.getElementById('kpiTotalVz').textContent = fmt(totalVz);
-    document.getElementById('kpiBalanceBadge').innerHTML = totalBalance >= 0
-      ? `<span class="pill pill-green">+${fmt(totalBalance)} Guthaben gesamt</span>`
-      : `<span class="pill pill-red">${fmt(totalBalance)} Nachzahlung gesamt</span>`;
-
-    const resList = document.getElementById('resultsList');
-    resList.innerHTML = '';
-    state.units.forEach(u => {
-      const soll = unitTotals[u.id];
-      const vz = unitVz(u);
-      const diff = vz - soll;
-      const isGood = diff >= 0;
-      const div = document.createElement('div');
-      div.className = 'result-row';
-      div.innerHTML = `
-        <div>
-          <div class="name">${u.label} (${u.owner})</div>
-          <div class="detail">Soll: ${fmt(soll)} · Eingezahlt: ${fmt(vz)}</div>
-        </div>
-        <div class="val" style="color:${isGood ? 'var(--green)' : 'var(--red)'}">
-          ${isGood ? '+' : ''}${fmt(diff)}
-          <div class="detail">${isGood ? 'Guthaben' : 'Nachzahlung'}</div>
-        </div>
-      `;
-      resList.appendChild(div);
-    });
-
-    // Reiter 2: Hausgeld-Einzahlungen rendern (dynamisch nach Startmonat)
-    const qf = document.getElementById('quickFillBar');
-    qf.innerHTML = state.units.map(u => `
-      <div style="display:flex;align-items:end;gap:6px;">
-        <div>
-          <label>${u.label} Monatsabschlag (€)</label>
-          <input type="number" id="qf_${u.id}" value="${u.payments ? u.payments[0] : 0}" style="width:120px;" />
-        </div>
-        <button class="btn btn-ghost" onclick="fillUnitMonths(${u.id})">Auf alle 12 Monate</button>
-      </div>
-    `).join('');
-
-    const dt = document.getElementById('depositsTable');
-    let dHead = `<thead><tr><th>Monat</th>`;
-    state.units.forEach(u => dHead += `<th class="num">${u.label} (${u.owner})</th>`);
-    dHead += `<th class="num">Monatssumme</th></tr></thead>`;
-
-    let dBody = `<tbody>`;
-    for (let i = 0; i < 12; i++) {
-      const mIdx = (sm + i) % 12;
-      const yOffset = Math.floor((sm + i) / 12);
-      const mLabel = `${MONTHS[mIdx]} ${state.year + yOffset}`;
-      let rowSum = 0;
-      dBody += `<tr><td><strong>${mLabel}</strong></td>`;
-      state.units.forEach(u => {
-        const val = u.payments ? (Number(u.payments[i]) || 0) : 0;
-        rowSum += val;
-        dBody += `<td class="num"><input type="number" step="0.01" value="${val}" style="width:110px;text-align:right;" oninput="updatePayment(${u.id}, ${i}, this.value)" /></td>`;
+      state.costs.forEach(c => {
+        const r = { title: c.title, amount: Number(c.amount) || 0, shares: {} };
+        state.units.forEach(u => {
+          let share = 0;
+          if (c.key === 'mea') share = r.amount * ((Number(u.mea) || 0) / totalMea);
+          else if (c.key === 'water') share = r.amount * (unitStats[u.id].totalWater / safeWater);
+          else if (c.key === 'kaltwasser') share = r.amount * (unitStats[u.id].kw.value / safeKw);
+          else if (c.key === 'warmwasser') share = r.amount * (unitStats[u.id].ww.value / safeWw);
+          else if (c.key === 'unit') share = r.amount / state.units.length;
+          else if (c.key === 'persons') share = r.amount * ((Number(u.persons) || 0) / totalPersons);
+          else if (c.key === 'area') share = r.amount * ((Number(u.area) || 0) / totalArea);
+          else if (c.key.startsWith('direct_')) {
+            const targetId = Number(c.key.replace('direct_', ''));
+            share = (u.id === targetId) ? r.amount : 0;
+          }
+          r.shares[u.id] = share;
+          unitTotals[u.id] += share;
+        });
+        distRows.push(r);
       });
-      dBody += `<td class="num"><strong>${fmt(rowSum)}</strong></td></tr>`;
+
+      const grandTotal = distRows.reduce((s, r) => s + r.amount, 0);
+
+      // Update Preview Distribution Table
+      const rt = document.getElementById('resultTable');
+      let rtHtml = `<thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600"><tr>
+        <th class="py-2 px-3 text-left">Position</th>
+        <th class="py-2 px-3 text-right whitespace-nowrap">Gesamt</th>`;
+      state.units.forEach(u => {
+        rtHtml += `<th class="py-2 px-3 text-right whitespace-nowrap">${escapeHtml(u.label)}</th>`;
+      });
+      rtHtml += `</tr></thead><tbody class="divide-y divide-slate-100">`;
+      distRows.forEach(r => {
+        rtHtml += `<tr>
+          <td class="py-2 px-3 text-slate-800">${escapeHtml(r.title)}</td>
+          <td class="py-2 px-3 text-right font-medium tabular-nums whitespace-nowrap">${fmt(r.amount)}</td>`;
+        state.units.forEach(u => {
+          rtHtml += `<td class="py-2 px-3 text-right tabular-nums text-slate-700 whitespace-nowrap">${fmt(r.shares[u.id])}</td>`;
+        });
+        rtHtml += `</tr>`;
+      });
+      rtHtml += `</tbody><tfoot class="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900"><tr>
+        <td class="py-2.5 px-3">GESAMT</td>
+        <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${fmt(grandTotal)}</td>`;
+      state.units.forEach(u => {
+        rtHtml += `<td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${fmt(unitTotals[u.id])}</td>`;
+      });
+      rtHtml += `</tr></tfoot>`;
+      rt.innerHTML = rtHtml;
+
+      // Update Right Column KPIs & Result Cards (non-wrapping currency values)
+      const totalVz = state.units.reduce((s, u) => s + unitVz(u), 0);
+      const totalDiff = totalVz - grandTotal;
+
+      document.getElementById('kpiTotalCost').textContent = fmt(grandTotal);
+      document.getElementById('kpiTotalVz').textContent = fmt(totalVz);
+      document.getElementById('kpiBalanceBadge').innerHTML = totalDiff >= 0
+        ? `<span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap">+${fmt(totalDiff)} Guthaben gesamt</span>`
+        : `<span class="inline-block bg-red-100 text-red-800 text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap">${fmt(totalDiff)} Nachzahlung gesamt</span>`;
+
+      const resList = document.getElementById('resultsList');
+      resList.innerHTML = '';
+      state.units.forEach(u => {
+        const soll = unitTotals[u.id];
+        const vz = unitVz(u);
+        const diff = vz - soll;
+        const isGood = diff >= 0;
+        const row = document.createElement('div');
+        row.className = 'border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900 truncate">
+              ${escapeHtml(u.label)} <span class="font-medium text-slate-500">(${escapeHtml(u.owner)})</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1 space-y-0.5 tabular-nums">
+              <div class="whitespace-nowrap">Soll: <span class="font-medium text-slate-700">${fmt(soll)}</span></div>
+              <div class="whitespace-nowrap">Eingezahlt: <span class="font-medium text-slate-700">${fmt(vz)}</span></div>
+            </div>
+          </div>
+          <div class="text-right shrink-0 whitespace-nowrap">
+            <div class="text-sm font-extrabold tabular-nums whitespace-nowrap ${isGood ? 'text-emerald-600' : 'text-red-600'}">
+              ${isGood ? '+' : ''}${fmt(diff)}
+            </div>
+            <div class="text-[11px] font-semibold ${isGood ? 'text-emerald-700' : 'text-red-700'}">
+              ${isGood ? 'Guthaben' : 'Nachzahlung'}
+            </div>
+          </div>
+        `;
+        resList.appendChild(row);
+      });
+
+      // Update Tab 2 deposit row & column sums in-place
+      for (let i = 0; i < 12; i++) {
+        let rowSum = 0;
+        state.units.forEach(u => {
+          rowSum += u.payments ? (Number(u.payments[i]) || 0) : 0;
+        });
+        const rowEl = document.getElementById(`dep_row_sum_${i}`);
+        if (rowEl) rowEl.textContent = fmt(rowSum);
+      }
+      state.units.forEach(u => {
+        const colEl = document.getElementById(`dep_unit_sum_${u.id}`);
+        if (colEl) colEl.textContent = fmt(unitVz(u));
+      });
+      const grandDepEl = document.getElementById('dep_grand_sum');
+      if (grandDepEl) grandDepEl.textContent = fmt(totalVz);
     }
-    dBody += `</tbody>`;
 
-    let dFoot = `<tfoot><tr><td>JAHRESSUMME</td>`;
-    state.units.forEach(u => dFoot += `<td class="num">${fmt(unitVz(u))}</td>`);
-    dFoot += `<td class="num">${fmt(totalVz)}</td></tr></tfoot>`;
-    dt.innerHTML = dHead + dBody + dFoot;
-  }
+    document.getElementById('wegName').addEventListener('input', saveState);
 
-  document.getElementById('wegName').addEventListener('input', saveState);
-  document.getElementById('wegYear').addEventListener('input', saveAndRender);
-  syncInputs();
-  render();
-</script>
+    window.addEventListener('DOMContentLoaded', () => {
+      syncInputs();
+      render();
+    });
+  </script>
 </body>
 </html>
