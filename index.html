@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WEG-Rechner v0.8</title>
+  <title>WEG-Rechner v0.9.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -90,21 +92,43 @@
       display: none;
     }
 
+    /* Nur beim Drucken sichtbar (keine Kollision mit Tailwind hidden) */
+    .print-only {
+      display: none;
+    }
+
+    /* A4-Papier-Optik in der Vollbild-Druckvorschau */
+    .preview-paper-wrap .print-page {
+      background: #ffffff;
+      width: 100%;
+      max-width: 794px;
+      min-height: 1020px;
+      margin: 0 auto 24px auto;
+      padding: 40px 44px;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.28);
+    }
+
     /* A4-Druckansicht */
     @media print {
-      .no-print {
+      header,
+      main,
+      footer,
+      .no-print,
+      #printPreviewOverlay {
         display: none !important;
       }
       body {
         background: #ffffff !important;
         color: #0f172a !important;
         font-size: 12px !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
-      .tab-panel {
-        display: none !important;
-      }
+      .print-only,
       #printArea {
         display: block !important;
+        position: static !important;
       }
       .print-section {
         page-break-inside: avoid;
@@ -125,57 +149,82 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased">
 
   <!-- ===================================================================
        STICKY HEADER / HUD
        =================================================================== -->
   <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-md border-b border-slate-800 no-print">
-    <div class="max-w-[1480px] mx-auto px-4 sm:px-6 pt-3 pb-2 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-[1480px] mx-auto px-3 sm:px-6 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2.5">
       <!-- Links: Badge, Titel & Objektname -->
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-xs tracking-wide shadow-sm shrink-0">
           WEG
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <h1 class="text-base sm:text-lg font-bold tracking-tight whitespace-nowrap">WEG-Rechner v0.8</h1>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight whitespace-nowrap">WEG-Rechner v0.9.2</h1>
           <input
             type="text"
             id="propertyName"
             value="WEG Musterstraße 12"
             aria-label="Objektname"
-            class="bg-slate-800 border border-slate-700 text-white placeholder-slate-400 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 w-48 sm:w-56"
+            class="bg-slate-800 border border-slate-700 text-white placeholder-slate-400 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 w-44 sm:w-52"
           />
         </div>
       </div>
 
-      <!-- Rechts: 12-Monats-Turnus, genau EIN Demo-Reset-Button, Druck-Button -->
-      <div class="flex flex-wrap items-center gap-2">
+      <!-- Rechts: 12-Monats-Turnus, Backup/Laden/Folgejahr, Reset & Druck -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <select
           id="periodSelect"
           aria-label="Abrechnungszeitraum"
-          class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
-          <option value="2026-0">Jan 2026 – Dez 2026</option>
-          <option value="2026-1">Feb 2026 – Jan 2027</option>
-          <option value="2026-2" selected>Mär 2026 – Feb 2027</option>
-          <option value="2026-3">Apr 2026 – Mär 2027</option>
-          <option value="2026-4">Mai 2026 – Apr 2027</option>
-          <option value="2026-5">Jun 2026 – Mai 2027</option>
-          <option value="2026-6">Jul 2026 – Jun 2027</option>
-          <option value="2026-7">Aug 2026 – Jul 2027</option>
-          <option value="2026-8">Sep 2026 – Aug 2027</option>
-          <option value="2026-9">Okt 2026 – Sep 2027</option>
-          <option value="2026-10">Nov 2026 – Okt 2027</option>
-          <option value="2026-11">Dez 2026 – Nov 2027</option>
+          <!-- Dynamisch befüllt für 2025, 2026, 2027 (und Folgejahre) -->
         </select>
+
+        <!-- Verstecktes File-Input für JSON-Import -->
+        <input type="file" id="jsonImportInput" accept=".json,application/json" class="hidden" />
+
+        <button
+          type="button"
+          id="btnExportJson"
+          title="Komplette Abrechnung als JSON-Datei sichern"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition inline-flex items-center gap-1 whitespace-nowrap"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          Backup (.json)
+        </button>
+
+        <button
+          type="button"
+          id="btnImportJson"
+          title="Gesicherte JSON-Datei laden"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition inline-flex items-center gap-1 whitespace-nowrap"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12"/>
+          </svg>
+          Laden
+        </button>
+
+        <button
+          type="button"
+          id="btnOpenNextYear"
+          title="Endstände als neue Anfangsstände ins Folgejahr übernehmen"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 hover:text-emerald-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition inline-flex items-center gap-1 whitespace-nowrap"
+        >
+          Folgejahr →
+        </button>
 
         <button
           type="button"
           id="btnOpenReset"
-          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap"
         >
-          Demo-Daten laden / Reset
+          Demo / Reset
         </button>
 
         <button
@@ -191,33 +240,47 @@
       </div>
     </div>
 
-    <!-- 3 Reiter -->
-    <nav class="max-w-[1480px] mx-auto px-4 sm:px-6 flex gap-1.5 overflow-x-auto" aria-label="Reiter">
+    <!-- 3 Reiter (Mobile-Quickfix: flex-wrap + kompakte Abstände) -->
+    <nav class="max-w-[1480px] mx-auto px-3 sm:px-6 flex flex-wrap gap-1 sm:gap-1.5" aria-label="Reiter">
       <button
         type="button"
         data-tab="abrechnung"
-        class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-blue-500 text-white whitespace-nowrap transition"
+        class="tab-btn px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-blue-500 text-white whitespace-nowrap transition"
       >
         Abrechnung &amp; Kosten
       </button>
       <button
         type="button"
         data-tab="hausgeld"
-        class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition"
+        class="tab-btn px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition"
       >
         Hausgeld-Einzahlungen
       </button>
       <button
         type="button"
         data-tab="zaehler"
-        class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition"
+        class="tab-btn px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap transition"
       >
         Zähler &amp; Verbrauch
       </button>
     </nav>
   </header>
 
-  <main class="max-w-[1480px] mx-auto px-4 sm:px-6 py-6">
+  <!-- Dezentes, wegklickbares Mobile-Banner (nur auf Smartphones sichtbar) -->
+  <div id="mobileHintBanner" class="sm:hidden bg-blue-50 border-b border-blue-200 px-3 py-2 text-xs text-blue-900 flex items-start justify-between gap-2 no-print">
+    <div class="flex items-start gap-2">
+      <span class="shrink-0 mt-0.5 text-blue-600 font-bold">ℹ</span>
+      <span class="leading-snug">Tipp: Zum entspannten Ausfüllen und für den A4-Druck empfehlen wir PC, Laptop oder Tablet.</span>
+    </div>
+    <button
+      type="button"
+      id="btnCloseMobileHint"
+      aria-label="Hinweis schließen"
+      class="shrink-0 text-blue-700 hover:text-blue-900 font-bold px-1.5 py-0.5 rounded"
+    >×</button>
+  </div>
+
+  <main class="max-w-[1480px] w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 flex-1">
 
     <!-- ===================================================================
          REITER 1: "Abrechnung & Kosten" (12-Spalten-Grid: 3 / 5 / 4)
@@ -263,20 +326,28 @@
               <p class="text-xs text-slate-500 mt-0.5">Alle Beträge in Euro (€) für den gewählten 12-Monats-Zeitraum.</p>
             </div>
 
-            <!-- BOX 1: HEIZUNG & WARMWASSER -->
+            <!-- BOX 1: HEIZKOSTEN (Ehrliches Wording + BetrKV-Badge) -->
             <div class="bg-blue-50/40 border border-blue-200 rounded-xl p-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                 <div class="flex items-center gap-2">
-                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-800">HEIZUNG &amp; WARMWASSER</h3>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-800">HEIZKOSTEN</h3>
                   <span class="tip-wrap">
                     <button type="button" class="tip-btn" aria-label="Info zu Heizkosten">?</button>
                     <span class="tip-box">Der Grundkosten-Anteil (z.&nbsp;B. 30&nbsp;%) wird nach MEA verteilt, der Rest nach dem Wärme-Verbrauch aus dem Reiter „Zähler &amp; Verbrauch“.</span>
                   </span>
                 </div>
-                <span class="bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap">
-                  30/70-Regel anpassbar
-                </span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span id="heatBetrKvBadge" class="hidden bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap">
+                    Umlagefähig (BetrKV)
+                  </span>
+                  <span class="bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap">
+                    30/70-Regel anpassbar
+                  </span>
+                </div>
               </div>
+              <p class="text-[11px] text-slate-600 mb-3">
+                Verteilt die Heizkosten nach Grundkosten-Anteil (MEA) und Wärme-Verbrauch.
+              </p>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div class="min-w-0">
@@ -345,7 +416,28 @@
                 >
                   + Kostenpunkt hinzufügen
                 </button>
-                <span class="text-[11px] text-slate-400">z.&nbsp;B. Hausmeister, Gartenpflege, Rücklage</span>
+                <span class="text-[11px] text-slate-400">z.&nbsp;B. Hausmeister, Gartenpflege, Kontoführung</span>
+              </div>
+
+              <!-- Optionaler Schalter für Vermieter (standardmäßig AUS) -->
+              <div class="mt-3 pt-2.5 border-t border-slate-100">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="chkShowBetrKV" class="inline-flex items-center gap-2 cursor-pointer select-none text-xs text-slate-600 hover:text-slate-900">
+                    <input
+                      type="checkbox"
+                      id="chkShowBetrKV"
+                      class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5"
+                    />
+                    <span>Vermietete Wohnung? <strong>Umlagefähigkeit (BetrKV)</strong> einblenden</span>
+                  </label>
+                  <span class="tip-wrap">
+                    <button type="button" class="tip-btn" aria-label="Info zu BetrKV">?</button>
+                    <span class="tip-box">Optional für Vermieter: Trennt umlagefähige Betriebskosten (BetrKV) von nicht umlagefähigen Eigentümerkosten im Rechenweg und A4-Ausdruck.</span>
+                  </span>
+                </div>
+                <p id="betrKvActiveHint" class="hidden mt-1.5 ml-5 text-[11px] text-emerald-700 leading-snug">
+                  Bitte die Umlagefähigkeit pro Position selbst prüfen. Angehakte Kosten werden auf der A4-Abrechnung getrennt summiert.
+                </p>
               </div>
             </div>
 
@@ -402,7 +494,7 @@
               <p id="resultPeriodText" class="text-xs text-slate-500 mt-0.5"></p>
             </div>
 
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mt-3.5 mb-3.5">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mt-3.5 mb-3">
               <div class="text-xs font-medium text-slate-500">Gesamtkosten</div>
               <div id="kpiTotalCost" class="text-2xl xl:text-3xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap mt-0.5">0,00&nbsp;€</div>
               <div class="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-xs">
@@ -411,6 +503,9 @@
               </div>
               <div id="kpiSaldoBadge" class="mt-2.5"></div>
             </div>
+
+            <!-- Sichtbare Plausibilitätsprüfung (Prüfcheck) -->
+            <div id="plausibilityBox" class="mb-3.5"></div>
 
             <div id="resultCardsContainer" class="space-y-2.5"></div>
 
@@ -437,7 +532,7 @@
          REITER 2: "Hausgeld-Einzahlungen" (Matrix-Layout)
          =================================================================== -->
     <section id="tab-hausgeld" class="tab-panel hidden no-print max-w-6xl mx-auto space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
           <h2 class="text-base font-bold text-slate-900">
             Hausgeld-Einzahlungen <span id="depositPeriodText" class="text-blue-600 font-semibold"></span>
@@ -493,7 +588,7 @@
       </div>
 
       <!-- Wohnungszähler -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
           <h2 class="text-base font-bold text-slate-900">Wohnungszähler</h2>
           <span id="meterPeriodBadge" class="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap"></span>
@@ -506,7 +601,7 @@
       </div>
 
       <!-- Weitere Zähler (Dokumentation) -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
           <div>
             <h2 class="text-base font-bold text-slate-900">Weitere Zähler (Dokumentation)</h2>
@@ -528,17 +623,88 @@
         </div>
       </div>
     </section>
-
-    <!-- Druckbereich für saubere A4-Abrechnungen -->
-    <div id="printArea" class="hidden"></div>
   </main>
 
-  <!-- Bestätigungsdialog für Demo-Reset -->
+  <!-- Dezenter Footer (no-print) -->
+  <footer class="no-print border-t border-slate-200 bg-white/80 py-3.5 px-4 text-center text-[11px] text-slate-500">
+    WEG-Rechner v0.9.2 · Transparenter Kostenverteilungs-Rechner für kleine WEGs · 100&nbsp;% lokal im Browser · Keine Rechts- oder Steuerberatung.
+  </footer>
+
+  <!-- Druckbereich direkt als Kind von <body> (NICHT in <main>, keine Tailwind-hidden-Klasse!) -->
+  <div id="printArea" class="print-only"></div>
+
+  <!-- ===================================================================
+       VOLLBILD A4-DRUCKVORSCHAU OVERLAY
+       =================================================================== -->
+  <div id="printPreviewOverlay" class="hidden fixed inset-0 z-50 bg-slate-800/95 flex flex-col no-print">
+    <!-- Fixierte Toolbar oben -->
+    <div class="bg-slate-900 text-white border-b border-slate-700 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-md">
+      <div class="min-w-0">
+        <div id="printPreviewTitle" class="text-sm font-bold text-white truncate">A4-Druckvorschau</div>
+        <div class="text-[11px] text-slate-400">
+          Direkter PDF-Download funktioniert überall – auch in Vorschau-Sandboxes ohne Pop-ups.
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button
+          type="button"
+          id="btnPreviewDownloadPdf"
+          class="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-3.5 py-2 text-xs font-semibold shadow-sm transition inline-flex items-center gap-1.5 whitespace-nowrap"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          Als PDF herunterladen
+        </button>
+        <button
+          type="button"
+          id="btnPreviewPrintNow"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 rounded-lg px-3 py-2 text-xs font-semibold transition inline-flex items-center gap-1.5 whitespace-nowrap"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+          </svg>
+          Drucken (Browser)
+        </button>
+        <button
+          type="button"
+          id="btnPreviewDownloadHtml"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 rounded-lg px-3 py-2 text-xs font-semibold transition inline-flex items-center gap-1.5 whitespace-nowrap"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+          </svg>
+          Druck-HTML speichern
+        </button>
+        <button
+          type="button"
+          id="btnPreviewClose"
+          class="bg-slate-700 hover:bg-slate-600 text-white rounded-lg px-3 py-2 text-xs font-semibold transition whitespace-nowrap"
+        >
+          Schließen
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollbarer Papier-Bereich -->
+    <div class="flex-1 overflow-y-auto p-4 sm:p-8">
+      <div id="printPreviewContent" class="preview-paper-wrap"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       MODALS: Reset, Folgejahr, Druck-Auswahl
+       =================================================================== -->
+
+  <!-- 1. Bestätigungsdialog für Demo-Reset -->
   <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5">
       <h3 class="text-base font-bold text-slate-900">Demo-Daten laden / Reset?</h3>
       <p class="text-sm text-slate-600 mt-1.5">
         Alle lokal gespeicherten Änderungen werden zurückgesetzt und die Beispielwerte (WEG Musterstraße 12) geladen.
+      </p>
+      <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">
+        Tipp: Lade vorher ggf. ein JSON-Backup herunter.
       </p>
       <div class="mt-4 flex items-center justify-end gap-2">
         <button type="button" id="btnCancelReset" class="bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg px-3.5 py-2 text-xs font-semibold transition">
@@ -551,16 +717,98 @@
     </div>
   </div>
 
-  <!-- Dezenter Toast-Hinweis -->
+  <!-- 2. Bestätigungsdialog für Folgejahr übernehmen -->
+  <div id="nextYearModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5">
+      <h3 class="text-base font-bold text-slate-900">Ins Folgejahr übernehmen?</h3>
+      <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+        Alle aktuellen <strong>Endstände</strong> der Wohnungs- und Zusatz-Zähler werden als neue <strong>Anfangsstände</strong> übernommen (Direktverbrauch wird auf 0 gesetzt) und der Abrechnungszeitraum um <strong>+1 Jahr</strong> vorgeschoben.
+      </p>
+      <label class="mt-3.5 flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3 cursor-pointer">
+        <input type="checkbox" id="chkClearPaymentsNextYear" checked class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+        <span class="text-xs text-slate-700 leading-snug">
+          <strong class="text-slate-900">Hausgeld-Monatszahlungen auf 0 € leeren</strong><br />
+          Empfohlen, damit du die neuen Einzahlungen für das Folgejahr sauber erfassen kannst.
+        </span>
+      </label>
+      <p class="text-[11px] text-slate-500 mt-2.5">
+        Tipp: Sichere das aktuelle Jahr am besten vorher über „Backup (.json)“.
+      </p>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button type="button" id="btnCancelNextYear" class="bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg px-3.5 py-2 text-xs font-semibold transition">
+          Abbrechen
+        </button>
+        <button type="button" id="btnConfirmNextYear" class="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-3.5 py-2 text-xs font-semibold transition">
+          Folgejahr anlegen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Druck-Auswahl-Modal (Gesamtpaket vs. DSGVO-sauberes Einzel-PDF) -->
+  <div id="printModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">A4-Abrechnung drucken / als PDF speichern</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Wähle aus, was im Druckdialog ausgegeben werden soll.</p>
+        </div>
+        <button type="button" id="btnClosePrintModal" class="text-slate-400 hover:text-slate-700 font-bold text-lg leading-none px-1">×</button>
+      </div>
+
+      <div class="mt-4 space-y-3">
+        <!-- Option 1: Gesamtpaket -->
+        <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
+          <div class="text-xs font-bold text-slate-900">Option 1: Gesamtpaket (Archiv)</div>
+          <p class="text-[11px] text-slate-500 mt-0.5">
+            Enthält die Gesamtabrechnung sowie alle Einzelabrechnungen (jede Partei auf einer eigenen A4-Seite).
+          </p>
+          <button
+            type="button"
+            id="btnPrintAll"
+            class="mt-2.5 w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-3 py-2 text-xs font-semibold shadow-sm transition inline-flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+            </svg>
+            Gesamtpaket drucken (Archiv)
+          </button>
+        </div>
+
+        <!-- Option 2: DSGVO-sauberes Einzel-PDF pro Partei -->
+        <div class="border border-emerald-200 rounded-xl p-3.5 bg-emerald-50/40">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-900">Option 2: DSGVO-sauberes Einzel-PDF pro Partei</span>
+          </div>
+          <p class="text-[11px] text-slate-600 mt-0.5">
+            Druckt ausschließlich die Gesamtabrechnung + die Einzelabrechnung genau einer Partei (ohne fremde Einzeldaten).
+          </p>
+          <div id="printPartyButtons" class="mt-2.5 grid grid-cols-1 gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dezenter Toast-Hinweis (mit optionalem Rückgängig-Button) -->
   <div
     id="toastBox"
-    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 no-print"
-  ></div>
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-3 no-print max-w-[92vw]"
+  >
+    <span id="toastText"></span>
+    <button
+      type="button"
+      id="toastUndoBtn"
+      class="hidden bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg transition whitespace-nowrap"
+    >
+      Rückgängig
+    </button>
+  </div>
 
   <script>
     (function () {
       'use strict';
 
+      // Gleicher Storage-Key wie v0.8 für nahtlose Migration bestehender Nutzerdaten
       const STORAGE_KEY = 'weg_rechner_v08_full_state';
       const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
       const HEAT_LABELS = {
@@ -580,6 +828,7 @@
           propertyName: 'WEG Musterstraße 12',
           periodKey: '2026-2',
           meterInputMode: 'readings', // 'readings' | 'direct'
+          showBetrKV: false, // Standardmäßig AUS (clean ohne Tamtam)
           heatType: 'wp',
           heatBasePct: 30,
           heatCost: 3420,
@@ -616,11 +865,11 @@
             }
           ],
           costs: [
-            { id: 1, title: 'Gebäudeversicherung', amount: 1240, key: 'mea', targetUnitId: 1 },
-            { id: 2, title: 'Wasser & Abwasser', amount: 1850, key: 'water_total', targetUnitId: 1 },
-            { id: 3, title: 'Allgemeinstrom', amount: 480, key: 'mea', targetUnitId: 1 },
-            { id: 4, title: 'Müll & Straßenreinigung', amount: 620, key: 'unit', targetUnitId: 1 },
-            { id: 5, title: 'Schornsteinfeger & Wartung', amount: 280, key: 'mea', targetUnitId: 1 }
+            { id: 1, title: 'Gebäudeversicherung', amount: 1240, key: 'mea', targetUnitId: 1, umlagefaehig: true },
+            { id: 2, title: 'Wasser & Abwasser', amount: 1850, key: 'water_total', targetUnitId: 1, umlagefaehig: true },
+            { id: 3, title: 'Allgemeinstrom', amount: 480, key: 'mea', targetUnitId: 1, umlagefaehig: true },
+            { id: 4, title: 'Müll & Straßenreinigung', amount: 620, key: 'unit', targetUnitId: 1, umlagefaehig: true },
+            { id: 5, title: 'Schornsteinfeger & Wartung', amount: 280, key: 'mea', targetUnitId: 1, umlagefaehig: true }
           ],
           extraMeters: [
             { id: 1, name: 'Gartenwasser', nr: 'GW-01', start: 14, end: 26, direct: 12, unit: 'm³' },
@@ -629,17 +878,82 @@
         };
       }
 
+      // Migriert bestehende v0.8-Daten oder importierte JSON-Backups sauber auf v0.9
+      function migrateState(rawState) {
+        if (!rawState || typeof rawState !== 'object' || !Array.isArray(rawState.units) || rawState.units.length === 0) {
+          return null;
+        }
+        const def = createDefaultState();
+        const migrated = {
+          propertyName: typeof rawState.propertyName === 'string' ? rawState.propertyName : def.propertyName,
+          periodKey: typeof rawState.periodKey === 'string' && /^\d{4}-\d{1,2}$/.test(rawState.periodKey) ? rawState.periodKey : def.periodKey,
+          meterInputMode: rawState.meterInputMode === 'direct' ? 'direct' : 'readings',
+          showBetrKV: typeof rawState.showBetrKV === 'boolean' ? rawState.showBetrKV : false,
+          heatType: HEAT_LABELS[rawState.heatType] ? rawState.heatType : 'wp',
+          heatBasePct: rawState.heatBasePct !== undefined && !isNaN(Number(rawState.heatBasePct)) ? Number(rawState.heatBasePct) : 30,
+          heatCost: Math.max(0, Number(rawState.heatCost) || 0),
+          units: rawState.units.map((u, idx) => ({
+            id: Number(u.id) || (idx + 1),
+            label: u.label != null ? String(u.label) : `WE ${idx + 1}`,
+            name: u.name != null ? String(u.name) : '',
+            mea: Number(u.mea) || 0,
+            area: Number(u.area) || 0,
+            persons: Number(u.persons) || 0,
+            soll: Number(u.soll) || 0,
+            payments: Array.isArray(u.payments) && u.payments.length === 12
+              ? u.payments.map((v) => Number(v) || 0)
+              : makeMonthly(Number(u.soll) || 0),
+            meters: {
+              kaltwasser: {
+                start: Number(u.meters && u.meters.kaltwasser && u.meters.kaltwasser.start) || 0,
+                end: Number(u.meters && u.meters.kaltwasser && u.meters.kaltwasser.end) || 0,
+                direct: Number(u.meters && u.meters.kaltwasser && u.meters.kaltwasser.direct) || 0
+              },
+              warmwasser: {
+                start: Number(u.meters && u.meters.warmwasser && u.meters.warmwasser.start) || 0,
+                end: Number(u.meters && u.meters.warmwasser && u.meters.warmwasser.end) || 0,
+                direct: Number(u.meters && u.meters.warmwasser && u.meters.warmwasser.direct) || 0
+              },
+              waerme: {
+                start: Number(u.meters && u.meters.waerme && u.meters.waerme.start) || 0,
+                end: Number(u.meters && u.meters.waerme && u.meters.waerme.end) || 0,
+                direct: Number(u.meters && u.meters.waerme && u.meters.waerme.direct) || 0
+              }
+            }
+          })),
+          costs: Array.isArray(rawState.costs) ? rawState.costs.map((c, idx) => ({
+            id: Number(c.id) || (idx + 1),
+            title: c.title != null ? String(c.title) : 'Kostenpunkt',
+            amount: Number(c.amount) || 0,
+            key: ['mea', 'water_total', 'unit', 'persons', 'area', 'direct'].includes(c.key) ? c.key : 'mea',
+            targetUnitId: Number(c.targetUnitId) || (Number(rawState.units[0].id) || 1),
+            umlagefaehig: typeof c.umlagefaehig === 'boolean' ? c.umlagefaehig : true
+          })) : [],
+          extraMeters: Array.isArray(rawState.extraMeters) ? rawState.extraMeters.map((em, idx) => ({
+            id: Number(em.id) || (idx + 1),
+            name: em.name != null ? String(em.name) : 'Zähler',
+            nr: em.nr != null ? String(em.nr) : '',
+            start: Number(em.start) || 0,
+            end: Number(em.end) || 0,
+            direct: Number(em.direct) || 0,
+            unit: ['m³', 'kWh', 'L'].includes(em.unit) ? em.unit : 'kWh'
+          })) : []
+        };
+        return migrated;
+      }
+
       let state = loadState();
       let toastTimer = null;
-
+      let previousStateForUndo = null;
+      let lastCalcData = null;
+      let currentPreviewMode = 'all'; // 'all' | unitId
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.units) && parsed.units.length >= 1) {
-              return parsed;
-            }
+            const migrated = migrateState(parsed);
+            if (migrated) return migrated;
           }
         } catch (err) {
           console.warn('Fehler beim Laden aus localStorage:', err);
@@ -677,6 +991,25 @@
           .replace(/"/g, '&quot;');
       }
 
+      // Befüllt periodSelect mit 2025, 2026, 2027 (sowie ggf. aktuellem Jahr aus state)
+      function populatePeriodSelect() {
+        const sel = document.getElementById('periodSelect');
+        const currentYear = Number(String(state.periodKey || '2026-2').split('-')[0]) || 2026;
+        const years = Array.from(new Set([2025, 2026, 2027, currentYear])).sort((a, b) => a - b);
+
+        sel.innerHTML = years.map((yr) => {
+          const opts = [];
+          for (let m = 0; m < 12; m++) {
+            const endM = (m + 11) % 12;
+            const endYr = m === 0 ? yr : yr + 1;
+            const val = `${yr}-${m}`;
+            opts.push(`<option value="${val}">${MONTHS[m]} ${yr} – ${MONTHS[endM]} ${endYr}</option>`);
+          }
+          return `<optgroup label="Startjahr ${yr}">${opts.join('')}</optgroup>`;
+        }).join('');
+        sel.value = state.periodKey;
+      }
+
       function getPeriodInfo() {
         const parts = String(state.periodKey || '2026-2').split('-');
         const year = Number(parts[0]) || 2026;
@@ -701,20 +1034,34 @@
         return Math.max(0, (Number(meterObj.end) || 0) - (Number(meterObj.start) || 0));
       }
 
+      function isMeterNegative(meterObj) {
+        if (!meterObj || state.meterInputMode === 'direct') return false;
+        return (Number(meterObj.end) || 0) < (Number(meterObj.start) || 0);
+      }
+
       function getUnitPaidSum(unit) {
         if (!Array.isArray(unit.payments)) return 0;
         return unit.payments.reduce((sum, v) => sum + (Number(v) || 0), 0);
       }
 
-      function showToast(msg) {
+      function showToast(msg, options = {}) {
         const box = document.getElementById('toastBox');
-        if (!box) return;
-        box.textContent = msg;
+        const textEl = document.getElementById('toastText');
+        const undoBtn = document.getElementById('toastUndoBtn');
+        if (!box || !textEl) return;
+
+        textEl.textContent = msg;
+        if (options.showUndo) {
+          undoBtn.classList.remove('hidden');
+        } else {
+          undoBtn.classList.add('hidden');
+        }
         box.classList.remove('hidden');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           box.classList.add('hidden');
-        }, 2500);
+          undoBtn.classList.add('hidden');
+        }, options.duration || 2600);
       }
 
       // Globales Auto-Select beim Anklicken/Fokussieren (inkl. mouseup preventDefault)
@@ -752,11 +1099,14 @@
       }
 
       function syncHeaderControls() {
+        populatePeriodSelect();
         document.getElementById('propertyName').value = state.propertyName;
         document.getElementById('periodSelect').value = state.periodKey;
         document.getElementById('heatType').value = state.heatType;
         document.getElementById('heatBasePct').value = state.heatBasePct;
         document.getElementById('heatCost').value = state.heatCost;
+        const chkBetrKV = document.getElementById('chkShowBetrKV');
+        if (chkBetrKV) chkBetrKV.checked = Boolean(state.showBetrKV);
       }
 
       // =====================================================================
@@ -764,7 +1114,16 @@
       // =====================================================================
       function render() {
         const isDirect = state.meterInputMode === 'direct';
+        const showBetrKV = Boolean(state.showBetrKV);
         const period = getPeriodInfo();
+
+        // BetrKV-Badge bei Heizkosten & Hinweis unter Schalter nur einblenden, wenn Schalter aktiv
+        const heatBadge = document.getElementById('heatBetrKvBadge');
+        if (heatBadge) heatBadge.classList.toggle('hidden', !showBetrKV);
+        const betrKvHint = document.getElementById('betrKvActiveHint');
+        if (betrKvHint) betrKvHint.classList.toggle('hidden', !showBetrKV);
+        const chkBetrKV = document.getElementById('chkShowBetrKV');
+        if (chkBetrKV) chkBetrKV.checked = showBetrKV;
 
         // Segmented Control im Zähler-Reiter
         const btnReadings = document.getElementById('btnModeReadings');
@@ -873,7 +1232,7 @@
           </div>
         `).join('');
 
-        // 2. Mittlere Spalte: Kostenarten & Verteilerschlüssel
+        // 2. Mittlere Spalte: Kostenarten & Verteilerschlüssel (inkl. Umlagefähig-Toggle)
         const keyOptions = [
           { value: 'mea', label: 'Miteigentumsanteil (MEA)' },
           { value: 'water_total', label: 'Verbrauch (Gesamtwasser)' },
@@ -929,30 +1288,57 @@
               </div>
             </div>
 
-            ${c.key === 'direct' ? `
-              <div class="flex items-center justify-end gap-2 pt-1.5 border-t border-slate-200/70">
-                <span class="text-[11px] font-medium text-slate-500">100&nbsp;% zuweisen an:</span>
-                <select
-                  data-cost-field="targetUnitId"
-                  data-cost-id="${c.id}"
-                  aria-label="Partei für Direktzuordnung"
-                  class="bg-blue-50 border border-blue-200 rounded-md px-2 py-1 text-xs font-semibold text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  ${state.units.map((u) => `
-                    <option value="${u.id}" ${Number(c.targetUnitId) === u.id ? 'selected' : ''}>
-                      ${esc(u.label)} – ${esc(u.name)}
-                    </option>
-                  `).join('')}
-                </select>
+            ${(showBetrKV || c.key === 'direct') ? `
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70">
+                ${showBetrKV ? `
+                  <div class="inline-flex items-center gap-1.5">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none px-2 py-0.5 rounded-full border text-[11px] font-semibold transition ${
+                      c.umlagefaehig
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-slate-100 border-slate-200 text-slate-600'
+                    }">
+                      <input
+                        type="checkbox"
+                        data-cost-field="umlagefaehig"
+                        data-cost-id="${c.id}"
+                        ${c.umlagefaehig ? 'checked' : ''}
+                        class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-3 h-3"
+                      />
+                      <span>Umlagefähig (BetrKV)</span>
+                    </label>
+                    <span class="tip-wrap">
+                      <button type="button" class="tip-btn" aria-label="Info zu Umlagefähig">?</button>
+                      <span class="tip-box">Umlagefähige Betriebskosten dürfen bei vermieteten Wohnungen an Mieter weitergegeben werden. Reparaturen, Kontoführung oder Verwaltungskosten sind nicht umlagefähig.</span>
+                    </span>
+                  </div>
+                ` : '<div></div>'}
+
+                ${c.key === 'direct' ? `
+                  <div class="flex items-center gap-2 ml-auto">
+                    <span class="text-[11px] font-medium text-slate-500">100&nbsp;% an:</span>
+                    <select
+                      data-cost-field="targetUnitId"
+                      data-cost-id="${c.id}"
+                      aria-label="Partei für Direktzuordnung"
+                      class="bg-blue-50 border border-blue-200 rounded-md px-2 py-0.5 text-xs font-semibold text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      ${state.units.map((u) => `
+                        <option value="${u.id}" ${Number(c.targetUnitId) === u.id ? 'selected' : ''}>
+                          ${esc(u.label)} – ${esc(u.name)}
+                        </option>
+                      `).join('')}
+                    </select>
+                  </div>
+                ` : ''}
               </div>
             ` : ''}
           </div>
         `).join('');
 
-        // 3. Reiter "Hausgeld-Einzahlungen": Abschlags-Karten + 12-Monats-Matrix
+        // 3. Reiter "Hausgeld-Einzahlungen": Abschlags-Karten + 12-Monats-Matrix (mit sticky left-0)
         const quickCards = document.getElementById('depositQuickCards');
         quickCards.innerHTML = state.units.map((u) => `
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col gap-2 min-w-[250px] flex-1 max-w-sm">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col gap-2 min-w-[240px] flex-1 max-w-sm">
             <div class="flex items-center justify-between gap-2">
               <label for="soll_inp_${u.id}" class="text-xs font-bold text-slate-800 whitespace-nowrap">
                 <span data-sync-label="${u.id}">${esc(u.label)}</span> Abschlag (€)
@@ -998,19 +1384,19 @@
         matrixTable.innerHTML = `
           <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
             <tr>
-              <th class="py-3 px-4 text-left min-w-[115px]">Monat</th>
+              <th class="sticky left-0 z-10 bg-slate-50 py-3 px-4 text-left min-w-[110px] border-r border-slate-200/70">Monat</th>
               ${state.units.map((u) => `
-                <th class="py-3 px-3 text-right min-w-[135px] whitespace-nowrap">
+                <th class="py-3 px-3 text-right min-w-[130px] whitespace-nowrap">
                   <span data-sync-label="${u.id}">${esc(u.label)}</span> (<span data-sync-name="${u.id}">${esc(u.name)}</span>)
                 </th>
               `).join('')}
-              <th class="py-3 px-4 text-right min-w-[135px] whitespace-nowrap">Monatssumme</th>
+              <th class="py-3 px-4 text-right min-w-[130px] whitespace-nowrap">Monatssumme</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             ${period.months.map((mLabel, mIdx) => `
               <tr class="hover:bg-slate-50/70 transition">
-                <td class="py-2.5 px-4 font-semibold text-slate-800 whitespace-nowrap">${esc(mLabel)}</td>
+                <td class="sticky left-0 z-10 bg-white py-2.5 px-4 font-semibold text-slate-800 whitespace-nowrap border-r border-slate-100">${esc(mLabel)}</td>
                 ${state.units.map((u) => {
                   const val = Array.isArray(u.payments) ? (Number(u.payments[mIdx]) || 0) : 0;
                   return `
@@ -1033,7 +1419,7 @@
           </tbody>
           <tfoot class="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900">
             <tr>
-              <td class="py-3 px-4 text-left whitespace-nowrap">Jahressumme</td>
+              <td class="sticky left-0 z-10 bg-slate-50 py-3 px-4 text-left whitespace-nowrap border-r border-slate-200/70">Jahressumme</td>
               ${state.units.map((u) => `
                 <td id="dep_col_sum_${u.id}" class="py-3 px-3 text-right tabular-nums whitespace-nowrap">0,00&nbsp;€</td>
               `).join('')}
@@ -1118,12 +1504,12 @@
           </div>
         `).join('');
 
-        // 5. Weitere Zähler (Dokumentation)
+        // 5. Weitere Zähler (Dokumentation, mit sticky left-0)
         const extraTable = document.getElementById('extraMetersTable');
         extraTable.innerHTML = `
           <thead class="border-b border-slate-200 text-left text-xs font-semibold text-slate-500">
             <tr>
-              <th class="py-2 pr-2 min-w-[150px]">Bezeichnung</th>
+              <th class="sticky left-0 z-10 bg-white py-2 pr-2 min-w-[140px]">Bezeichnung</th>
               <th class="py-2 px-2 min-w-[95px]">Zählernr.</th>
               ${isDirect
                 ? '<th class="py-2 px-2 w-32 text-right">Jahresverbrauch</th>'
@@ -1143,7 +1529,7 @@
               </tr>
             ` : state.extraMeters.map((em) => `
               <tr>
-                <td class="py-2 pr-2">
+                <td class="sticky left-0 z-10 bg-white py-2 pr-2">
                   <input type="text" data-emeter-id="${em.id}" data-emeter-field="name" value="${esc(em.name)}"
                     class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 </td>
@@ -1192,8 +1578,178 @@
       }
 
       // =====================================================================
+      // Druckbereich gezielt aufbauen (targetUnitId === null => Gesamtpaket)
+      // =====================================================================
+      function buildPrintHtml(targetUnitId) {
+        if (!lastCalcData) return '';
+        const { period, grandTotalCost, grandTotalPaid, totalSaldo, previewTablePrintHtml, unitCosts, unitLines } = lastCalcData;
+        const showBetrKV = Boolean(state.showBetrKV);
+        const unitsToPrint = targetUnitId == null
+          ? state.units
+          : state.units.filter((u) => u.id === Number(targetUnitId));
+
+        const footerHtml = `
+          <div class="mt-8 pt-2.5 border-t border-slate-200 text-[10px] text-slate-400 text-center">
+            Erstellt mit WEG-Rechner (einfach-weg-abrechnen.de) · Transparenter Kostenverteilungs-Rechner – ersetzt keine Rechts- oder Steuerberatung.
+          </div>
+        `;
+
+        return `
+          <div class="print-page">
+            <div class="border-b-2 border-slate-900 pb-3 mb-4">
+              <h1 class="text-xl font-bold text-slate-900">Gesamtabrechnung – ${esc(state.propertyName)}</h1>
+              <p class="text-sm text-slate-600 mt-0.5">Abrechnungszeitraum: ${esc(period.label)}</p>
+            </div>
+            <div class="grid grid-cols-3 gap-4 mb-5 text-sm">
+              <div class="border border-slate-300 rounded-lg p-3">
+                <div class="text-xs text-slate-500">Gesamtkosten</div>
+                <div class="text-lg font-bold tabular-nums whitespace-nowrap">${fmtEuro(grandTotalCost)}</div>
+              </div>
+              <div class="border border-slate-300 rounded-lg p-3">
+                <div class="text-xs text-slate-500">Eingezahltes Hausgeld</div>
+                <div class="text-lg font-bold tabular-nums whitespace-nowrap">${fmtEuro(grandTotalPaid)}</div>
+              </div>
+              <div class="border border-slate-300 rounded-lg p-3">
+                <div class="text-xs text-slate-500">Gesamtsaldo</div>
+                <div class="text-lg font-bold tabular-nums whitespace-nowrap">${totalSaldo >= 0 ? '+' : ''}${fmtEuro(totalSaldo)}</div>
+              </div>
+            </div>
+            <h2 class="text-sm font-bold text-slate-900 mb-2">Kostenverteilung nach Positionen</h2>
+            <table class="w-full text-xs border-collapse border border-slate-300">
+              ${previewTablePrintHtml}
+            </table>
+            ${footerHtml}
+          </div>
+          ${unitsToPrint.map((u) => {
+            const soll = unitCosts[u.id] || 0;
+            const paid = getUnitPaidSum(u);
+            const saldo = paid - soll;
+            const isGood = saldo >= 0;
+            const lines = unitLines[u.id] || [];
+            const umlageLines = lines.filter((l) => l.umlagefaehig);
+            const nonUmlageLines = lines.filter((l) => !l.umlagefaehig);
+            const sumUmlage = umlageLines.reduce((s, l) => s + l.amount, 0);
+            const sumNonUmlage = nonUmlageLines.reduce((s, l) => s + l.amount, 0);
+
+            return `
+              <div class="print-page">
+                <div class="flex items-start justify-between border-b-2 border-slate-900 pb-3 mb-4">
+                  <div>
+                    <h1 class="text-xl font-bold text-slate-900">Einzelabrechnung – ${esc(state.propertyName)}</h1>
+                    <p class="text-sm text-slate-600 mt-0.5">Abrechnungszeitraum: ${esc(period.label)}</p>
+                  </div>
+                  <div class="text-right text-sm">
+                    <div class="font-bold text-slate-900">${esc(u.label)} – ${esc(u.name)}</div>
+                    <div class="text-slate-600">${Number(u.mea).toLocaleString('de-DE')} MEA · ${fmtNum(u.area)} m² · ${u.persons} Pers.</div>
+                  </div>
+                </div>
+
+                ${showBetrKV ? `
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    1. Umlagefähige Kosten (gemäß BetrKV)
+                  </h2>
+                  <table class="w-full text-sm border-collapse mb-4">
+                    <thead>
+                      <tr class="border-b border-slate-300 text-left text-xs uppercase text-slate-500">
+                        <th class="py-1.5">Kostenposition</th>
+                        <th class="py-1.5">Rechenweg</th>
+                        <th class="py-1.5 text-right">Anteil</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                      ${umlageLines.map((line) => `
+                        <tr>
+                          <td class="py-1.5 pr-3 font-medium text-slate-900 align-top">${esc(line.title)}</td>
+                          <td class="py-1.5 pr-3 text-xs text-slate-600 tabular-nums align-top">${esc(line.formula)}</td>
+                          <td class="py-1.5 text-right font-semibold tabular-nums whitespace-nowrap align-top">${fmtEuro(line.amount)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                    <tfoot class="border-t border-slate-400 font-semibold text-slate-900 bg-slate-50">
+                      <tr>
+                        <td colspan="2" class="py-1.5 px-1">Zwischensumme umlagefähige Kosten (BetrKV)</td>
+                        <td class="py-1.5 px-1 text-right tabular-nums whitespace-nowrap">${fmtEuro(sumUmlage)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+
+                  ${nonUmlageLines.length > 0 ? `
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5 mt-4">
+                      2. Nicht umlagefähige Kosten (Eigentümerkosten)
+                    </h2>
+                    <table class="w-full text-sm border-collapse mb-4">
+                      <thead>
+                        <tr class="border-b border-slate-300 text-left text-xs uppercase text-slate-500">
+                          <th class="py-1.5">Kostenposition</th>
+                          <th class="py-1.5">Rechenweg</th>
+                          <th class="py-1.5 text-right">Anteil</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-200">
+                        ${nonUmlageLines.map((line) => `
+                          <tr>
+                            <td class="py-1.5 pr-3 font-medium text-slate-900 align-top">${esc(line.title)}</td>
+                            <td class="py-1.5 pr-3 text-xs text-slate-600 tabular-nums align-top">${esc(line.formula)}</td>
+                            <td class="py-1.5 text-right font-semibold tabular-nums whitespace-nowrap align-top">${fmtEuro(line.amount)}</td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                      <tfoot class="border-t border-slate-400 font-semibold text-slate-900 bg-slate-50">
+                        <tr>
+                          <td colspan="2" class="py-1.5 px-1">Zwischensumme nicht umlagefähige Kosten</td>
+                          <td class="py-1.5 px-1 text-right tabular-nums whitespace-nowrap">${fmtEuro(sumNonUmlage)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  ` : ''}
+                ` : `
+                  <table class="w-full text-sm border-collapse mb-4">
+                    <thead>
+                      <tr class="border-b border-slate-300 text-left text-xs uppercase text-slate-500">
+                        <th class="py-2">Kostenposition</th>
+                        <th class="py-2">Rechenweg</th>
+                        <th class="py-2 text-right">Anteil</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                      ${lines.map((line) => `
+                        <tr>
+                          <td class="py-2 pr-3 font-medium text-slate-900 align-top">${esc(line.title)}</td>
+                          <td class="py-2 pr-3 text-xs text-slate-600 tabular-nums align-top">${esc(line.formula)}</td>
+                          <td class="py-2 text-right font-semibold tabular-nums whitespace-nowrap align-top">${fmtEuro(line.amount)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                `}
+
+                <table class="w-full text-sm border-collapse mt-4 border-t-2 border-slate-900">
+                  <tbody class="font-bold text-slate-900">
+                    <tr>
+                      <td class="py-2">Gesamtkosten (Soll)</td>
+                      <td class="py-2 text-right tabular-nums whitespace-nowrap">${fmtEuro(soll)}</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 font-normal text-slate-700">Abzüglich eingezahltes Hausgeld</td>
+                      <td class="py-1.5 text-right font-normal tabular-nums whitespace-nowrap">− ${fmtEuro(paid)}</td>
+                    </tr>
+                    <tr class="border-t border-slate-300 text-base">
+                      <td class="py-2.5">${isGood ? 'Guthaben' : 'Nachzahlung'}</td>
+                      <td class="py-2.5 text-right tabular-nums whitespace-nowrap">${isGood ? '+' : ''}${fmtEuro(saldo)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                ${footerHtml}
+              </div>
+            `;
+          }).join('')}
+        `;
+      }
+
+      // =====================================================================
       // updateCalculations(): Aktualisiert LIVE nur Texte, Summen, Badges,
-      // Vorschau-Verteilungstabelle und Rechenwege (NIEMALS Inputs!)
+      // Prüfcheck, Vorschau-Verteilungstabelle und Rechenwege (NIEMALS Inputs!)
       // =====================================================================
       function updateCalculations() {
         const period = getPeriodInfo();
@@ -1201,7 +1757,8 @@
         document.getElementById('depositPeriodText').textContent = period.label;
         document.getElementById('meterPeriodBadge').textContent = period.label;
 
-        const basePct = Math.max(0, Math.min(100, Number(state.heatBasePct) || 0));
+        const rawBasePct = Number(state.heatBasePct);
+        const basePct = Math.max(0, Math.min(100, isNaN(rawBasePct) ? 0 : rawBasePct));
         const varPct = 100 - basePct;
         const heatCost = Math.max(0, Number(state.heatCost) || 0);
         const heatLabel = HEAT_LABELS[state.heatType] || 'Heizung';
@@ -1211,12 +1768,19 @@
         document.getElementById('costCountBadge').textContent =
           `${state.costs.length} ${state.costs.length === 1 ? 'Position' : 'Positionen'}`;
 
-        // Verbrauchswerte berechnen & anzeigen
+        // Verbrauchswerte berechnen & Badges (inkl. Negativ-Warnung) aktualisieren
         let sumKw = 0;
         let sumWw = 0;
         let sumTotalWater = 0;
         let sumWaerme = 0;
         const unitStats = {};
+        const negativeMeters = [];
+
+        const meterMeta = [
+          { key: 'kaltwasser', label: 'Kaltwasser', unit: 'm³' },
+          { key: 'warmwasser', label: 'Warmwasser', unit: 'm³' },
+          { key: 'waerme', label: 'Heizung / Wärme', unit: 'kWh' }
+        ];
 
         state.units.forEach((u) => {
           const kw = getMeterValue(u.meters.kaltwasser);
@@ -1238,20 +1802,41 @@
           if (twEl) twEl.textContent = `${fmtNum(tw)} m³`;
           if (hmEl) hmEl.textContent = `${fmtNum(wm)} kWh`;
 
-          const bKw = document.getElementById(`mbadge_${u.id}_kaltwasser`);
-          const bWw = document.getElementById(`mbadge_${u.id}_warmwasser`);
-          const bWm = document.getElementById(`mbadge_${u.id}_waerme`);
           const bTw = document.getElementById(`mtotalw_${u.id}`);
-          if (bKw) bKw.textContent = `${fmtNum(kw)} m³`;
-          if (bWw) bWw.textContent = `${fmtNum(ww)} m³`;
-          if (bWm) bWm.textContent = `${fmtNum(wm)} kWh`;
           if (bTw) bTw.textContent = `Gesamtwasser: ${fmtNum(tw)} m³`;
+
+          meterMeta.forEach((mm) => {
+            const mObj = u.meters[mm.key];
+            const val = getMeterValue(mObj);
+            const neg = isMeterNegative(mObj);
+            const badge = document.getElementById(`mbadge_${u.id}_${mm.key}`);
+            if (neg) {
+              negativeMeters.push(`${u.label} (${mm.label})`);
+              if (badge) {
+                badge.textContent = `⚠ Endstand < Anfang`;
+                badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full tabular-nums bg-rose-100 text-rose-700 border border-rose-200 whitespace-nowrap';
+              }
+            } else if (badge) {
+              badge.textContent = `${fmtNum(val)} ${mm.unit}`;
+              badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full tabular-nums bg-blue-50 text-blue-700 whitespace-nowrap';
+            }
+          });
         });
 
         state.extraMeters.forEach((em) => {
           const val = getMeterValue(em);
+          const neg = isMeterNegative(em);
           const b = document.getElementById(`ebadge_${em.id}`);
-          if (b) b.textContent = `${fmtNum(val)} ${em.unit}`;
+          if (neg) {
+            negativeMeters.push(`Zusatz-Zähler „${em.name || 'Ohne Namen'}“`);
+            if (b) {
+              b.textContent = '⚠ Endstand < Anfang';
+              b.className = 'inline-block text-xs font-bold px-2 py-0.5 rounded-full tabular-nums bg-rose-100 text-rose-700 border border-rose-200 whitespace-nowrap';
+            }
+          } else if (b) {
+            b.textContent = `${fmtNum(val)} ${em.unit}`;
+            b.className = 'inline-block text-xs font-bold px-2 py-0.5 rounded-full tabular-nums bg-slate-100 text-slate-700 whitespace-nowrap';
+          }
         });
 
         // Schlüssel-Summen
@@ -1266,9 +1851,13 @@
 
         // Kostenverteilung je Einheit & für die Vorschau-Verteilungstabelle berechnen
         const unitCosts = {};
+        const unitUmlageCosts = {};
+        const unitNonUmlageCosts = {};
         const unitLines = {};
         state.units.forEach((u) => {
           unitCosts[u.id] = 0;
+          unitUmlageCosts[u.id] = 0;
+          unitNonUmlageCosts[u.id] = 0;
           unitLines[u.id] = [];
         });
 
@@ -1277,7 +1866,7 @@
         const heatBaseEuro = heatCost * (basePct / 100);
         const heatVarEuro = heatCost - heatBaseEuro;
 
-        // Zeile 1: Heizung
+        // Zeile 1: Heizkosten (BetrKV: umlagefähig)
         const heatRowShares = {};
         state.units.forEach((u) => {
           const uMea = Number(u.mea) || 0;
@@ -1286,11 +1875,13 @@
           const varPart = heatVarEuro * (uWm / safeWaerme);
           const totalHeatShare = basePart + varPart;
           unitCosts[u.id] += totalHeatShare;
+          unitUmlageCosts[u.id] += totalHeatShare;
           heatRowShares[u.id] = totalHeatShare;
           unitLines[u.id].push({
             title: `Heizung: ${heatLabel} (${basePct}%/${varPct}%)`,
             formula: `Grund: ${uMea.toLocaleString('de-DE')}/${rawMeaSum.toLocaleString('de-DE')} MEA × ${fmtEuro(heatBaseEuro)} = ${fmtEuro(basePart)} · Verbrauch: ${fmtNum(uWm)}/${fmtNum(sumWaerme)} kWh × ${fmtEuro(heatVarEuro)} = ${fmtEuro(varPart)}`,
-            amount: totalHeatShare
+            amount: totalHeatShare,
+            umlagefaehig: true
           });
         });
         previewRows.push({
@@ -1300,10 +1891,16 @@
         });
 
         // Weitere Kostenarten
+        let hasWaterCostWithoutUsage = false;
         state.costs.forEach((c) => {
           const amount = Number(c.amount) || 0;
           grandTotalCost += amount;
           const rowShares = {};
+          const isUmlage = c.umlagefaehig !== false;
+
+          if (c.key === 'water_total' && amount > 0 && sumTotalWater <= 0) {
+            hasWaterCostWithoutUsage = true;
+          }
 
           state.units.forEach((u) => {
             let share = 0;
@@ -1339,8 +1936,18 @@
             }
 
             unitCosts[u.id] += share;
+            if (isUmlage) {
+              unitUmlageCosts[u.id] += share;
+            } else {
+              unitNonUmlageCosts[u.id] += share;
+            }
             rowShares[u.id] = share;
-            unitLines[u.id].push({ title: c.title, formula, amount: share });
+            unitLines[u.id].push({
+              title: c.title || 'Unbenannte Position',
+              formula,
+              amount: share,
+              umlagefaehig: isUmlage
+            });
           });
 
           previewRows.push({
@@ -1350,11 +1957,11 @@
           });
         });
 
-        // BOX 4: Vorschau Verteilungstabelle live aktualisieren
+        // BOX 4: Vorschau Verteilungstabelle live aktualisieren (erste Spalte sticky)
         const previewTableHtml = `
           <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
             <tr>
-              <th class="py-2.5 px-3 text-left">Position</th>
+              <th class="sticky left-0 z-10 bg-slate-50 py-2.5 px-3 text-left border-r border-slate-200/70">Position</th>
               <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Gesamt</th>
               ${state.units.map((u) => `
                 <th class="py-2.5 px-2.5 text-right whitespace-nowrap">${esc(u.label)}</th>
@@ -1364,7 +1971,7 @@
           <tbody class="divide-y divide-slate-100">
             ${previewRows.map((row) => `
               <tr class="hover:bg-slate-50/70">
-                <td class="py-2 px-3 text-slate-800 font-medium">${esc(row.label)}</td>
+                <td class="sticky left-0 z-10 bg-white py-2 px-3 text-slate-800 font-medium border-r border-slate-100">${esc(row.label)}</td>
                 <td class="py-2 px-2.5 text-right font-semibold text-slate-900 tabular-nums whitespace-nowrap">${fmtEuro(row.total)}</td>
                 ${state.units.map((u) => `
                   <td class="py-2 px-2.5 text-right text-slate-700 tabular-nums whitespace-nowrap">${fmtEuro(row.shares[u.id] || 0)}</td>
@@ -1374,7 +1981,7 @@
           </tbody>
           <tfoot class="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900">
             <tr>
-              <td class="py-2.5 px-3 text-left">GESAMT</td>
+              <td class="sticky left-0 z-10 bg-slate-50 py-2.5 px-3 text-left border-r border-slate-200/70">GESAMT</td>
               <td class="py-2.5 px-2.5 text-right tabular-nums whitespace-nowrap">${fmtEuro(grandTotalCost)}</td>
               ${state.units.map((u) => `
                 <td class="py-2.5 px-2.5 text-right tabular-nums whitespace-nowrap">${fmtEuro(unitCosts[u.id] || 0)}</td>
@@ -1386,6 +1993,7 @@
 
         // Hausgeld-Matrix Summen & Variante-2-Badge aktualisieren
         let grandTotalPaid = 0;
+        const missingPaymentUnits = [];
         for (let mIdx = 0; mIdx < 12; mIdx++) {
           let rowSum = 0;
           state.units.forEach((u) => {
@@ -1403,7 +2011,9 @@
 
           const sollMonthly = Number(u.soll) || 0;
           const paidCount = (u.payments || []).filter((v) => (Number(v) || 0) > 0).length;
-          // Variante 2: Grün, sobald alle 12 Monate > 0 € und Jahressumme >= 12 * Abschlag (bei Abschlag > 0)
+          if (paidCount < 12) {
+            missingPaymentUnits.push(`${u.label} (${paidCount}/12)`);
+          }
           const isFulfilled12 = paidCount === 12 && sollMonthly > 0 && paidSum >= (sollMonthly * 12) - 0.005;
           const badge = document.getElementById(`dep_badge_${u.id}`);
           if (badge) {
@@ -1428,7 +2038,53 @@
           ? `<span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap">+${fmtEuro(totalSaldo)} Guthaben gesamt</span>`
           : `<span class="inline-block bg-rose-100 text-rose-800 text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap">${fmtEuro(totalSaldo)} Nachzahlung gesamt</span>`;
 
+        // Plausibilitätsprüfung (Prüfcheck)
+        const warnings = [];
+        if (rawMeaSum <= 0) {
+          warnings.push('MEA-Summe ist 0 – bitte Miteigentumsanteile prüfen.');
+        } else if (rawMeaSum !== 1000 && rawMeaSum !== 10000) {
+          warnings.push(`MEA-Summe ist ${rawMeaSum.toLocaleString('de-DE')} (üblich: 1.000 oder 10.000).`);
+        }
+        if (isNaN(rawBasePct) || rawBasePct < 0 || rawBasePct > 100) {
+          warnings.push('Heizungs-Grundkostenanteil liegt außerhalb von 0–100 %.');
+        }
+        if (negativeMeters.length > 0) {
+          warnings.push(`Endstand kleiner als Anfangsstand bei: ${negativeMeters.join(', ')}.`);
+        }
+        if (heatCost > 0 && varPct > 0 && sumWaerme <= 0) {
+          warnings.push('Heizkosten > 0 €, aber Wärme-Verbrauch ist 0 kWh.');
+        }
+        if (hasWaterCostWithoutUsage) {
+          warnings.push('Wasserkosten > 0 €, aber Gesamtwasser-Verbrauch ist 0 m³.');
+        }
+        if (missingPaymentUnits.length > 0) {
+          warnings.push(`Offene Hausgeld-Monate: ${missingPaymentUnits.join(', ')}.`);
+        }
+
+        const plausBox = document.getElementById('plausibilityBox');
+        if (warnings.length === 0) {
+          plausBox.innerHTML = `
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-800 flex items-center gap-2">
+              <span class="shrink-0">✓</span>
+              <span>Prüfcheck bestanden – alle Angaben plausibel.</span>
+            </div>
+          `;
+        } else {
+          plausBox.innerHTML = `
+            <div class="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2.5 text-xs text-amber-900">
+              <div class="font-bold flex items-center gap-1.5 mb-1">
+                <span>⚠</span>
+                <span>Prüfcheck (${warnings.length} ${warnings.length === 1 ? 'Hinweis' : 'Hinweise'})</span>
+              </div>
+              <ul class="list-disc pl-4 space-y-0.5 text-[11px] leading-snug text-amber-800">
+                ${warnings.map((w) => `<li>${esc(w)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+        }
+
         // Rechte Spalte: Ergebnis-Karten mit Erhalt des <details>-Aufklappzustands
+        const showBetrKV = Boolean(state.showBetrKV);
         const resultContainer = document.getElementById('resultCardsContainer');
         const openDetails = new Set();
         resultContainer.querySelectorAll('details[open]').forEach((d) => {
@@ -1441,6 +2097,8 @@
           const saldo = paid - soll;
           const isGood = saldo >= 0;
           const isOpen = openDetails.has(String(u.id));
+          const umlSum = unitUmlageCosts[u.id] || 0;
+          const nonUmlSum = unitNonUmlageCosts[u.id] || 0;
 
           return `
             <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
@@ -1450,6 +2108,11 @@
                   <div class="text-[11px] text-slate-500 mt-0.5 tabular-nums">
                     Kosten: ${fmtEuro(soll)} · Gezahlt: ${fmtEuro(paid)}
                   </div>
+                  ${showBetrKV ? `
+                    <div class="text-[10px] text-emerald-700 font-medium mt-0.5 tabular-nums">
+                      Umlagefähig: ${fmtEuro(umlSum)} · Nicht uml.: ${fmtEuro(nonUmlSum)}
+                    </div>
+                  ` : ''}
                 </div>
                 <div class="text-right shrink-0">
                   <div class="text-sm font-extrabold tabular-nums whitespace-nowrap ${isGood ? 'text-emerald-700' : 'text-rose-700'}">
@@ -1470,7 +2133,7 @@
                   ${unitLines[u.id].map((line) => `
                     <div class="border-b border-slate-100 pb-1.5">
                       <div class="flex items-center justify-between gap-2 font-semibold text-slate-800">
-                        <span class="truncate">${esc(line.title)}</span>
+                        <span class="truncate">${esc(line.title)}${showBetrKV ? ` <span class="text-[10px] font-normal ${line.umlagefaehig ? 'text-emerald-600' : 'text-slate-400'}">(${line.umlagefaehig ? 'BetrKV' : 'nicht uml.'})</span>` : ''}</span>
                         <span class="tabular-nums whitespace-nowrap shrink-0">${fmtEuro(line.amount)}</span>
                       </div>
                       <div class="text-slate-500 tabular-nums mt-0.5 leading-snug">${esc(line.formula)}</div>
@@ -1494,87 +2157,527 @@
           `;
         }).join('');
 
-        // Druckbereich (Gesamtübersicht inkl. Verteilungstabelle + Einzelabrechnungen)
-        document.getElementById('printArea').innerHTML = `
-          <div class="print-page">
-            <div class="border-b-2 border-slate-900 pb-3 mb-4">
-              <h1 class="text-xl font-bold text-slate-900">Gesamtabrechnung – ${esc(state.propertyName)}</h1>
-              <p class="text-sm text-slate-600 mt-0.5">Abrechnungszeitraum: ${esc(period.label)}</p>
-            </div>
-            <div class="grid grid-cols-3 gap-4 mb-5 text-sm">
-              <div class="border border-slate-300 rounded-lg p-3">
-                <div class="text-xs text-slate-500">Gesamtkosten</div>
-                <div class="text-lg font-bold tabular-nums whitespace-nowrap">${fmtEuro(grandTotalCost)}</div>
-              </div>
-              <div class="border border-slate-300 rounded-lg p-3">
-                <div class="text-xs text-slate-500">Eingezahltes Hausgeld</div>
-                <div class="text-lg font-bold tabular-nums whitespace-nowrap">${fmtEuro(grandTotalPaid)}</div>
-              </div>
-              <div class="border border-slate-300 rounded-lg p-3">
-                <div class="text-xs text-slate-500">Gesamtsaldo</div>
-                <div class="text-lg font-bold tabular-nums whitespace-nowrap">${totalSaldo >= 0 ? '+' : ''}${fmtEuro(totalSaldo)}</div>
-              </div>
-            </div>
-            <h2 class="text-sm font-bold text-slate-900 mb-2">Kostenverteilung nach Positionen</h2>
-            <table class="w-full text-xs border-collapse border border-slate-300">
-              ${previewTableHtml}
-            </table>
-          </div>
-          ${state.units.map((u) => {
+        // Daten für den gezielten Druck- & PDF-Aufbau zwischenspeichern
+        lastCalcData = {
+          period,
+          grandTotalCost,
+          grandTotalPaid,
+          totalSaldo,
+          previewRows,
+          previewTablePrintHtml: previewTableHtml,
+          unitCosts,
+          unitUmlageCosts,
+          unitNonUmlageCosts,
+          unitLines
+        };
+
+        // Standardmäßig Gesamtpaket im Druckbereich vorhalten (falls User direkt Strg+P drückt)
+        document.getElementById('printArea').innerHTML = buildPrintHtml(null);
+      }
+
+      // =====================================================================
+      // Druck-Auswahl-Modal & Vollbild-A4-Vorschau
+      // =====================================================================
+      function openPrintModal() {
+        const container = document.getElementById('printPartyButtons');
+        container.innerHTML = state.units.map((u) => `
+          <button
+            type="button"
+            data-action="print-single"
+            data-unit-id="${u.id}"
+            class="w-full bg-white hover:bg-emerald-50 border border-emerald-200 text-slate-800 rounded-lg px-3 py-2 text-xs font-semibold transition flex items-center justify-between"
+          >
+            <span>Nur ${esc(u.label)} – ${esc(u.name)} drucken</span>
+            <span class="text-emerald-700 text-[11px]">Vorschau →</span>
+          </button>
+        `).join('');
+        document.getElementById('printModal').classList.remove('hidden');
+      }
+
+      function openPrintPreview(targetUnitId) {
+        currentPreviewMode = targetUnitId == null ? 'all' : Number(targetUnitId);
+        const html = buildPrintHtml(targetUnitId);
+        document.getElementById('printArea').innerHTML = html;
+        document.getElementById('printPreviewContent').innerHTML = html;
+
+        const titleEl = document.getElementById('printPreviewTitle');
+        if (targetUnitId == null) {
+          titleEl.textContent = `A4-Druckvorschau – Gesamtpaket (${state.propertyName})`;
+        } else {
+          const u = state.units.find((x) => x.id === Number(targetUnitId));
+          titleEl.textContent = u
+            ? `A4-Druckvorschau – ${u.label} – ${u.name} (DSGVO-Einzelpaket)`
+            : 'A4-Druckvorschau';
+        }
+
+        document.getElementById('printModal').classList.add('hidden');
+        document.getElementById('printPreviewOverlay').classList.remove('hidden');
+      }
+
+      // =====================================================================
+      // ECHTER CLIENT-SIDE PDF-EXPORT (jsPDF + jspdf-autotable)
+      // =====================================================================
+      function fmtEuroPdf(num) {
+        const val = Number(num) || 0;
+        return val.toLocaleString('de-DE', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }) + ' €';
+      }
+
+      function sanitizeFilename(str) {
+        return String(str || 'weg')
+          .toLowerCase()
+          .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 40) || 'weg';
+      }
+
+      function generateAndDownloadPdf(mode) {
+        if (!lastCalcData) {
+          showToast('Keine Abrechnungsdaten vorhanden.');
+          return;
+        }
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('PDF-Bibliothek konnte nicht geladen werden. Bitte „Druck-HTML speichern“ nutzen.');
+          return;
+        }
+
+        try {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+          const pageWidth = doc.internal.pageSize.getWidth();
+          const pageHeight = doc.internal.pageSize.getHeight();
+          const margin = 15;
+          const contentWidth = pageWidth - margin * 2;
+
+          const { period, grandTotalCost, grandTotalPaid, totalSaldo, previewRows, unitCosts, unitLines } = lastCalcData;
+          const showBetrKV = Boolean(state.showBetrKV);
+
+          const drawFooter = () => {
+            doc.setDrawColor(226, 232, 240);
+            doc.setLineWidth(0.3);
+            doc.line(margin, pageHeight - 14, pageWidth - margin, pageHeight - 14);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8);
+            doc.setTextColor(148, 163, 184);
+            doc.text(
+              'Erstellt mit WEG-Rechner · Keine Rechts- oder Steuerberatung',
+              pageWidth / 2,
+              pageHeight - 9.5,
+              { align: 'center' }
+            );
+          };
+
+          // --- SEITE 1: GESAMTABRECHNUNG ---
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(16);
+          doc.setTextColor(15, 23, 42);
+          doc.text(`Gesamtabrechnung – ${state.propertyName}`, margin, 20);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(10);
+          doc.setTextColor(71, 85, 105);
+          doc.text(`Abrechnungszeitraum: ${period.label}`, margin, 26);
+
+          doc.setDrawColor(15, 23, 42);
+          doc.setLineWidth(0.6);
+          doc.line(margin, 29.5, pageWidth - margin, 29.5);
+
+          // 3 KPI-Karten
+          const gap = 4;
+          const cardW = (contentWidth - gap * 2) / 3;
+          const cardY = 34;
+          const cardH = 18;
+          const kpis = [
+            { label: 'Gesamtkosten', val: fmtEuroPdf(grandTotalCost), color: [15, 23, 42] },
+            { label: 'Eingezahltes Hausgeld', val: fmtEuroPdf(grandTotalPaid), color: [15, 23, 42] },
+            {
+              label: 'Gesamtsaldo',
+              val: `${totalSaldo >= 0 ? '+' : ''}${fmtEuroPdf(totalSaldo)}`,
+              color: totalSaldo >= 0 ? [4, 120, 87] : [190, 18, 60]
+            }
+          ];
+
+          kpis.forEach((k, idx) => {
+            const x = margin + idx * (cardW + gap);
+            doc.setFillColor(248, 250, 252);
+            doc.setDrawColor(203, 213, 225);
+            doc.setLineWidth(0.3);
+            doc.roundedRect(x, cardY, cardW, cardH, 2, 2, 'FD');
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text(k.label, x + 3.5, cardY + 6);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12);
+            doc.setTextColor(k.color[0], k.color[1], k.color[2]);
+            doc.text(k.val, x + 3.5, cardY + 13.5);
+          });
+
+          // Kostenverteilungstabelle
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(11);
+          doc.setTextColor(15, 23, 42);
+          doc.text('Kostenverteilung nach Positionen', margin, 60);
+
+          const distHead = [['Position', 'Gesamt', ...state.units.map((u) => u.label)]];
+          const distBody = previewRows.map((row) => [
+            row.label,
+            fmtEuroPdf(row.total),
+            ...state.units.map((u) => fmtEuroPdf(row.shares[u.id] || 0))
+          ]);
+          const distFoot = [[
+            'GESAMT',
+            fmtEuroPdf(grandTotalCost),
+            ...state.units.map((u) => fmtEuroPdf(unitCosts[u.id] || 0))
+          ]];
+
+          const distColStyles = { 0: { halign: 'left' }, 1: { halign: 'right', fontStyle: 'bold' } };
+          state.units.forEach((_, i) => {
+            distColStyles[i + 2] = { halign: 'right' };
+          });
+
+          doc.autoTable({
+            startY: 63,
+            margin: { left: margin, right: margin, bottom: 20 },
+            head: distHead,
+            body: distBody,
+            foot: distFoot,
+            theme: 'grid',
+            styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2.5, textColor: [30, 41, 59] },
+            headStyles: { fillColor: [241, 245, 249], textColor: [51, 65, 85], fontStyle: 'bold', lineColor: [203, 213, 225] },
+            footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', lineColor: [148, 163, 184] },
+            columnStyles: distColStyles
+          });
+
+          drawFooter();
+
+          // --- FOLGESEITEN: EINZELABRECHNUNGEN ---
+          const unitsToExport = mode === 'all' || mode == null
+            ? state.units
+            : state.units.filter((u) => u.id === Number(mode));
+
+          unitsToExport.forEach((u) => {
+            doc.addPage();
+
             const soll = unitCosts[u.id] || 0;
             const paid = getUnitPaidSum(u);
             const saldo = paid - soll;
             const isGood = saldo >= 0;
+            const lines = unitLines[u.id] || [];
 
-            return `
-              <div class="print-page">
-                <div class="flex items-start justify-between border-b-2 border-slate-900 pb-3 mb-4">
-                  <div>
-                    <h1 class="text-xl font-bold text-slate-900">Einzelabrechnung – ${esc(state.propertyName)}</h1>
-                    <p class="text-sm text-slate-600 mt-0.5">Abrechnungszeitraum: ${esc(period.label)}</p>
-                  </div>
-                  <div class="text-right text-sm">
-                    <div class="font-bold text-slate-900">${esc(u.label)} – ${esc(u.name)}</div>
-                    <div class="text-slate-600">${Number(u.mea).toLocaleString('de-DE')} MEA · ${fmtNum(u.area)} m² · ${u.persons} Pers.</div>
-                  </div>
-                </div>
+            // Kopfzeile Einzelabrechnung
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(15);
+            doc.setTextColor(15, 23, 42);
+            doc.text(`Einzelabrechnung – ${state.propertyName}`, margin, 20);
 
-                <table class="w-full text-sm border-collapse">
-                  <thead>
-                    <tr class="border-b border-slate-300 text-left text-xs uppercase text-slate-500">
-                      <th class="py-2">Kostenposition</th>
-                      <th class="py-2">Rechenweg</th>
-                      <th class="py-2 text-right">Anteil</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-200">
-                    ${unitLines[u.id].map((line) => `
-                      <tr>
-                        <td class="py-2 pr-3 font-medium text-slate-900 align-top">${esc(line.title)}</td>
-                        <td class="py-2 pr-3 text-xs text-slate-600 tabular-nums align-top">${esc(line.formula)}</td>
-                        <td class="py-2 text-right font-semibold tabular-nums whitespace-nowrap align-top">${fmtEuro(line.amount)}</td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                  <tfoot class="border-t-2 border-slate-900 font-bold text-slate-900">
-                    <tr>
-                      <td colspan="2" class="py-2.5">Gesamtkosten (Soll)</td>
-                      <td class="py-2.5 text-right tabular-nums whitespace-nowrap">${fmtEuro(soll)}</td>
-                    </tr>
-                    <tr>
-                      <td colspan="2" class="py-1.5 font-normal text-slate-700">Abzüglich eingezahltes Hausgeld</td>
-                      <td class="py-1.5 text-right font-normal tabular-nums whitespace-nowrap">− ${fmtEuro(paid)}</td>
-                    </tr>
-                    <tr class="border-t border-slate-300 text-base">
-                      <td colspan="2" class="py-2.5">${isGood ? 'Guthaben' : 'Nachzahlung'}</td>
-                      <td class="py-2.5 text-right tabular-nums whitespace-nowrap">${isGood ? '+' : ''}${fmtEuro(saldo)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            `;
-          }).join('')}
-        `;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(71, 85, 105);
+            doc.text(`Abrechnungszeitraum: ${period.label}`, margin, 25.5);
+
+            // Partei-Stammdaten rechtsbündig
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.5);
+            doc.setTextColor(15, 23, 42);
+            doc.text(`${u.label} – ${u.name}`, pageWidth - margin, 20, { align: 'right' });
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(71, 85, 105);
+            doc.text(
+              `${Number(u.mea).toLocaleString('de-DE')} MEA · ${fmtNum(u.area)} m² · ${u.persons} Pers.`,
+              pageWidth - margin,
+              25.5,
+              { align: 'right' }
+            );
+
+            doc.setDrawColor(15, 23, 42);
+            doc.setLineWidth(0.6);
+            doc.line(margin, 29, pageWidth - margin, 29);
+
+            let cursorY = 35;
+
+            if (showBetrKV) {
+              const umlageLines = lines.filter((l) => l.umlagefaehig);
+              const nonUmlageLines = lines.filter((l) => !l.umlagefaehig);
+              const sumUmlage = umlageLines.reduce((s, l) => s + l.amount, 0);
+              const sumNonUmlage = nonUmlageLines.reduce((s, l) => s + l.amount, 0);
+
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(9.5);
+              doc.setTextColor(51, 65, 85);
+              doc.text('1. Umlagefähige Kosten (gemäß BetrKV)', margin, cursorY);
+              cursorY += 2.5;
+
+              doc.autoTable({
+                startY: cursorY,
+                margin: { left: margin, right: margin, bottom: 20 },
+                head: [['Kostenposition', 'Rechenweg', 'Anteil']],
+                body: umlageLines.map((l) => [l.title, l.formula, fmtEuroPdf(l.amount)]),
+                foot: [['Zwischensumme umlagefähige Kosten (BetrKV)', '', fmtEuroPdf(sumUmlage)]],
+                theme: 'striped',
+                styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2.3, textColor: [30, 41, 59] },
+                headStyles: { fillColor: [241, 245, 249], textColor: [51, 65, 85], fontStyle: 'bold' },
+                footStyles: { fillColor: [236, 253, 245], textColor: [6, 95, 70], fontStyle: 'bold' },
+                columnStyles: {
+                  0: { cellWidth: 48, fontStyle: 'bold' },
+                  1: { cellWidth: 'auto', fontSize: 7.5, textColor: [71, 85, 105] },
+                  2: { cellWidth: 28, halign: 'right', fontStyle: 'bold' }
+                }
+              });
+
+              cursorY = doc.lastAutoTable.finalY + 7;
+
+              if (nonUmlageLines.length > 0) {
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(9.5);
+                doc.setTextColor(51, 65, 85);
+                doc.text('2. Nicht umlagefähige Kosten (Eigentümerkosten)', margin, cursorY);
+                cursorY += 2.5;
+
+                doc.autoTable({
+                  startY: cursorY,
+                  margin: { left: margin, right: margin, bottom: 20 },
+                  head: [['Kostenposition', 'Rechenweg', 'Anteil']],
+                  body: nonUmlageLines.map((l) => [l.title, l.formula, fmtEuroPdf(l.amount)]),
+                  foot: [['Zwischensumme nicht umlagefähige Kosten', '', fmtEuroPdf(sumNonUmlage)]],
+                  theme: 'striped',
+                  styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2.3, textColor: [30, 41, 59] },
+                  headStyles: { fillColor: [241, 245, 249], textColor: [51, 65, 85], fontStyle: 'bold' },
+                  footStyles: { fillColor: [241, 245, 249], textColor: [51, 65, 85], fontStyle: 'bold' },
+                  columnStyles: {
+                    0: { cellWidth: 48, fontStyle: 'bold' },
+                    1: { cellWidth: 'auto', fontSize: 7.5, textColor: [71, 85, 105] },
+                    2: { cellWidth: 28, halign: 'right', fontStyle: 'bold' }
+                  }
+                });
+
+                cursorY = doc.lastAutoTable.finalY + 7;
+              }
+            } else {
+              doc.autoTable({
+                startY: cursorY,
+                margin: { left: margin, right: margin, bottom: 20 },
+                head: [['Kostenposition', 'Rechenweg', 'Anteil']],
+                body: lines.map((l) => [l.title, l.formula, fmtEuroPdf(l.amount)]),
+                theme: 'striped',
+                styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2.5, textColor: [30, 41, 59] },
+                headStyles: { fillColor: [241, 245, 249], textColor: [51, 65, 85], fontStyle: 'bold' },
+                columnStyles: {
+                  0: { cellWidth: 48, fontStyle: 'bold' },
+                  1: { cellWidth: 'auto', fontSize: 7.5, textColor: [71, 85, 105] },
+                  2: { cellWidth: 28, halign: 'right', fontStyle: 'bold' }
+                }
+              });
+
+              cursorY = doc.lastAutoTable.finalY + 7;
+            }
+
+            // Abschluss-Summenblock (Soll / Gezahlt / Guthaben oder Nachzahlung)
+            if (cursorY > pageHeight - 48) {
+              drawFooter();
+              doc.addPage();
+              cursorY = 24;
+            }
+
+            doc.setDrawColor(15, 23, 42);
+            doc.setLineWidth(0.5);
+            doc.line(margin, cursorY, pageWidth - margin, cursorY);
+            cursorY += 6;
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10);
+            doc.setTextColor(15, 23, 42);
+            doc.text('Gesamtkosten (Soll)', margin, cursorY);
+            doc.text(fmtEuroPdf(soll), pageWidth - margin, cursorY, { align: 'right' });
+            cursorY += 6;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(10);
+            doc.setTextColor(51, 65, 85);
+            doc.text('Abzüglich eingezahltes Hausgeld', margin, cursorY);
+            doc.text(`- ${fmtEuroPdf(paid)}`, pageWidth - margin, cursorY, { align: 'right' });
+            cursorY += 4;
+
+            doc.setDrawColor(203, 213, 225);
+            doc.setLineWidth(0.3);
+            doc.line(margin, cursorY, pageWidth - margin, cursorY);
+            cursorY += 7;
+
+            doc.setFillColor(isGood ? 236 : 255, isGood ? 253 : 241, isGood ? 245 : 242);
+            doc.roundedRect(margin, cursorY - 5.5, contentWidth, 10, 2, 2, 'F');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12);
+            doc.setTextColor(isGood ? 4 : 190, isGood ? 120 : 18, isGood ? 87 : 60);
+            doc.text(isGood ? 'Guthaben' : 'Nachzahlung', margin + 3, cursorY + 1);
+            doc.text(`${isGood ? '+' : ''}${fmtEuroPdf(saldo)}`, pageWidth - margin - 3, cursorY + 1, { align: 'right' });
+
+            drawFooter();
+          });
+
+          const propSlug = sanitizeFilename(state.propertyName);
+          const suffix = mode === 'all' || mode == null
+            ? 'gesamtpaket'
+            : sanitizeFilename(`${unitsToExport[0].label}-${unitsToExport[0].name}`);
+          const fileName = `weg-abrechnung-${period.year}-${propSlug}-${suffix}.pdf`;
+
+          doc.save(fileName);
+          showToast(`PDF heruntergeladen (${fileName})`);
+        } catch (err) {
+          console.error('PDF-Fehler:', err);
+          showToast('PDF-Erstellung fehlgeschlagen – bitte „Druck-HTML speichern“ nutzen.');
+        }
+      }
+
+      // Standalone A4-HTML-Datei per Blob-Download speichern (Offline-Fallback)
+      function downloadPrintHtml(mode) {
+        try {
+          const period = getPeriodInfo();
+          const htmlBody = document.getElementById('printArea').innerHTML;
+          const standaloneHtml = `<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WEG-Abrechnung – ${esc(state.propertyName)} (${esc(period.label)})</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; background: #f1f5f9; margin: 0; padding: 24px; font-size: 13px; line-height: 1.45; }
+    .print-page { background: #ffffff; max-width: 794px; margin: 0 auto 24px auto; padding: 36px 40px; border-radius: 6px; box-shadow: 0 4px 16px rgba(15,23,42,0.1); break-after: page; page-break-after: always; }
+    .print-page:last-child { break-after: auto; page-break-after: auto; }
+    h1 { font-size: 20px; margin: 0; }
+    h2 { font-size: 13px; margin: 16px 0 8px 0; }
+    p { margin: 4px 0 0 0; color: #475569; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; font-size: 11px; color: #475569; }
+    .text-right { text-align: right; }
+    .font-bold { font-weight: 700; }
+    .font-semibold { font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+    .grid > div { border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; }
+    .border-b-2 { border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
+    .flex { display: flex; justify-content: space-between; align-items: flex-start; }
+    .text-xs { font-size: 11px; color: #475569; }
+    .text-lg { font-size: 17px; }
+    .text-base { font-size: 15px; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .text-center { text-align: center; }
+    .mt-8 { margin-top: 28px; }
+    .pt-2\\.5 { padding-top: 10px; }
+    .border-t { border-top: 1px solid #cbd5e1; }
+    .border-t-2 { border-top: 2px solid #0f172a; }
+    .toolbar { max-width: 794px; margin: 0 auto 16px auto; text-align: right; }
+    .toolbar button { background: #2563eb; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    @media print { body { background: #fff; padding: 0; } .toolbar { display: none; } .print-page { box-shadow: none; margin: 0; padding: 8px 0; max-width: none; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar"><button onclick="window.print()">Jetzt drucken / Als PDF speichern</button></div>
+  ${htmlBody}
+</body>
+</html>`;
+
+          const blob = new Blob([standaloneHtml], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const propSlug = sanitizeFilename(state.propertyName);
+          const suffix = mode === 'all' || mode == null ? 'gesamtpaket' : `einzel-${mode}`;
+          a.href = url;
+          a.download = `weg-abrechnung-${period.year}-${propSlug}-${suffix}.html`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Druck-HTML gespeichert – einfach im Browser öffnen & drucken.');
+        } catch (err) {
+          showToast('Fehler beim Speichern der Druck-HTML-Datei.');
+        }
+      }
+
+      // =====================================================================
+      // JSON-Backup Export / Import & Folgejahr
+      // =====================================================================
+      function exportJsonBackup() {
+        try {
+          const yr = getPeriodInfo().year;
+          const dataStr = JSON.stringify(state, null, 2);
+          const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `weg-abrechnung-${yr}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast(`Backup gespeichert (weg-abrechnung-${yr}.json)`);
+        } catch (err) {
+          showToast('Fehler beim Erstellen der Backup-Datei.');
+        }
+      }
+
+      function handleJsonImport(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const migrated = migrateState(parsed);
+            if (!migrated) {
+              showToast('Ungültige Backup-Datei – Struktur nicht erkannt.');
+              return;
+            }
+            state = migrated;
+            saveState();
+            syncHeaderControls();
+            render();
+            showToast('Backup erfolgreich geladen.');
+          } catch (err) {
+            showToast('Fehler beim Lesen der JSON-Datei.');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function applyNextYear(clearPayments) {
+        const parts = String(state.periodKey || '2026-2').split('-');
+        const nextYear = (Number(parts[0]) || 2026) + 1;
+        const startMonth = Number(parts[1]) || 0;
+        state.periodKey = `${nextYear}-${startMonth}`;
+
+        state.units.forEach((u) => {
+          ['kaltwasser', 'warmwasser', 'waerme'].forEach((k) => {
+            if (u.meters && u.meters[k]) {
+              const endVal = Number(u.meters[k].end) || 0;
+              u.meters[k].start = endVal;
+              u.meters[k].end = endVal;
+              u.meters[k].direct = 0;
+            }
+          });
+          if (clearPayments) {
+            u.payments = makeMonthly(0);
+          }
+        });
+
+        state.extraMeters.forEach((em) => {
+          const endVal = Number(em.end) || 0;
+          em.start = endVal;
+          em.end = endVal;
+          em.direct = 0;
+        });
+
+        saveState();
+        syncHeaderControls();
+        render();
+        showToast(`Folgejahr angelegt (${getPeriodInfo().label}).`);
       }
 
       // =====================================================================
@@ -1585,6 +2688,15 @@
           btn.addEventListener('click', () => switchTab(btn.dataset.tab));
         });
 
+        // Mobile-Banner schließen
+        const btnCloseMobile = document.getElementById('btnCloseMobileHint');
+        if (btnCloseMobile) {
+          btnCloseMobile.addEventListener('click', () => {
+            document.getElementById('mobileHintBanner').classList.add('hidden');
+          });
+        }
+
+        // Header-Aktionen
         document.getElementById('propertyName').addEventListener('input', (e) => {
           state.propertyName = e.target.value;
           saveState();
@@ -1595,9 +2707,65 @@
           saveState();
           render();
         });
-        document.getElementById('btnHeaderPrint').addEventListener('click', () => window.print());
-        document.getElementById('btnAsidePrint').addEventListener('click', () => window.print());
 
+        // Backup & Laden
+        document.getElementById('btnExportJson').addEventListener('click', exportJsonBackup);
+        document.getElementById('btnImportJson').addEventListener('click', () => {
+          const inp = document.getElementById('jsonImportInput');
+          inp.value = '';
+          inp.click();
+        });
+        document.getElementById('jsonImportInput').addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleJsonImport(e.target.files[0]);
+          }
+        });
+
+        // Folgejahr-Modal
+        document.getElementById('btnOpenNextYear').addEventListener('click', () => {
+          document.getElementById('nextYearModal').classList.remove('hidden');
+        });
+        document.getElementById('btnCancelNextYear').addEventListener('click', () => {
+          document.getElementById('nextYearModal').classList.add('hidden');
+        });
+        document.getElementById('btnConfirmNextYear').addEventListener('click', () => {
+          const clearPayments = document.getElementById('chkClearPaymentsNextYear').checked;
+          document.getElementById('nextYearModal').classList.add('hidden');
+          applyNextYear(clearPayments);
+        });
+
+        // Druck-Auswahl-Modal & Vollbild-Druckvorschau
+        document.getElementById('btnHeaderPrint').addEventListener('click', openPrintModal);
+        document.getElementById('btnAsidePrint').addEventListener('click', openPrintModal);
+        document.getElementById('btnClosePrintModal').addEventListener('click', () => {
+          document.getElementById('printModal').classList.add('hidden');
+        });
+        document.getElementById('btnPrintAll').addEventListener('click', () => openPrintPreview(null));
+        document.getElementById('btnPreviewClose').addEventListener('click', () => {
+          document.getElementById('printPreviewOverlay').classList.add('hidden');
+        });
+        document.getElementById('btnPreviewDownloadPdf').addEventListener('click', () => {
+          generateAndDownloadPdf(currentPreviewMode);
+        });
+        document.getElementById('btnPreviewPrintNow').addEventListener('click', () => {
+          if (window.self !== window.top) {
+            showToast('Hinweis: In einer Vorschau-Sandbox ist Drucken oft blockiert – nutze einfach „Als PDF herunterladen“.', { duration: 4500 });
+          }
+          window.print();
+        });
+        document.getElementById('btnPreviewDownloadHtml').addEventListener('click', () => {
+          downloadPrintHtml(currentPreviewMode);
+        });
+
+        // Optionaler BetrKV-Schalter
+        document.getElementById('chkShowBetrKV').addEventListener('change', (e) => {
+          state.showBetrKV = e.target.checked;
+          saveState();
+          render();
+          showToast(state.showBetrKV ? 'Umlagefähigkeit (BetrKV) eingeblendet.' : 'Umlagefähigkeit (BetrKV) ausgeblendet.');
+        });
+
+        // Reset-Modal mit Undo-Option im Toast (8 Sekunden)
         document.getElementById('btnOpenReset').addEventListener('click', () => {
           document.getElementById('resetModal').classList.remove('hidden');
         });
@@ -1605,21 +2773,33 @@
           document.getElementById('resetModal').classList.add('hidden');
         });
         document.getElementById('btnConfirmReset').addEventListener('click', () => {
+          previousStateForUndo = JSON.parse(JSON.stringify(state));
           state = createDefaultState();
           saveState();
           syncHeaderControls();
           render();
           document.getElementById('resetModal').classList.add('hidden');
-          showToast('Demo-Daten wurden wiederhergestellt.');
+          showToast('Demo-Daten wurden wiederhergestellt.', { showUndo: true, duration: 8000 });
         });
 
+        document.getElementById('toastUndoBtn').addEventListener('click', () => {
+          if (!previousStateForUndo) return;
+          state = previousStateForUndo;
+          previousStateForUndo = null;
+          saveState();
+          syncHeaderControls();
+          render();
+          showToast('Vorheriger Zustand wiederhergestellt.');
+        });
+
+        // Heizkosten
         document.getElementById('heatType').addEventListener('change', (e) => {
           state.heatType = e.target.value;
           saveState();
           updateCalculations();
         });
         document.getElementById('heatBasePct').addEventListener('input', (e) => {
-          state.heatBasePct = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+          state.heatBasePct = Number(e.target.value);
           saveState();
           updateCalculations();
         });
@@ -1629,6 +2809,7 @@
           updateCalculations();
         });
 
+        // Hinzufügen-Buttons
         document.getElementById('btnAddUnit').addEventListener('click', () => {
           const nextId = Math.max(0, ...state.units.map((u) => u.id)) + 1;
           state.units.push({
@@ -1658,7 +2839,8 @@
             title: 'Neuer Kostenpunkt',
             amount: 0,
             key: 'mea',
-            targetUnitId: state.units[0].id
+            targetUnitId: state.units[0].id,
+            umlagefaehig: false
           });
           saveState();
           render();
@@ -1679,6 +2861,7 @@
           render();
         });
 
+        // Eingabemodus-Toggle
         document.getElementById('btnModeReadings').addEventListener('click', () => {
           if (state.meterInputMode === 'readings') return;
           state.meterInputMode = 'readings';
@@ -1718,7 +2901,7 @@
             return;
           }
 
-          if (el.dataset.costField && el.tagName !== 'SELECT') {
+          if (el.dataset.costField && el.tagName !== 'SELECT' && el.type !== 'checkbox') {
             const c = state.costs.find((x) => x.id === Number(el.dataset.costId));
             if (!c) return;
             const field = el.dataset.costField;
@@ -1778,6 +2961,14 @@
             render();
             return;
           }
+          if (el.dataset.costField === 'umlagefaehig') {
+            const c = state.costs.find((x) => x.id === Number(el.dataset.costId));
+            if (!c) return;
+            c.umlagefaehig = el.checked;
+            saveState();
+            render();
+            return;
+          }
           if (el.dataset.costField === 'targetUnitId') {
             const c = state.costs.find((x) => x.id === Number(el.dataset.costId));
             if (!c) return;
@@ -1802,6 +2993,10 @@
 
           if (action === 'goto-meters') {
             switchTab('zaehler');
+            return;
+          }
+          if (action === 'print-single') {
+            openPrintPreview(Number(btn.dataset.unitId));
             return;
           }
           if (action === 'remove-unit') {
