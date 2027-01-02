@@ -489,7 +489,18 @@
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
           <h2 class="text-base font-bold text-slate-900">Wohnungszähler</h2>
-          <span id="meterPeriodBadge" class="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-full px-2.5 py-0.5">
+              <label for="heatingUnit" class="text-[11px] font-medium text-slate-600 whitespace-nowrap">Einheit Wärmezähler:</label>
+              <select id="heatingUnit" aria-label="Globale Zähler-Einheit für Heizung und Wärme"
+                class="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer">
+                <option value="kWh">kWh</option>
+                <option value="MWh">MWh</option>
+                <option value="Einh.">Einh.</option>
+              </select>
+            </div>
+            <span id="meterPeriodBadge" class="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap"></span>
+          </div>
         </div>
         <p class="text-xs text-slate-500 mb-4">
           Der Verbrauch wird automatisch in den Reiter „Abrechnung &amp; Kosten“ übernommen.
@@ -671,6 +682,7 @@
           heatMode: 'meters',
           showBetrKV: false,
           heatType: 'wp',
+          heatingUnit: 'kWh',
           heatBasePct: 30,
           heatCost: 880.17,
           warmWaterEnabled: true,
@@ -762,6 +774,7 @@
           heatMode: raw.heatMode === 'external' ? 'external' : 'meters',
           showBetrKV: Boolean(raw.showBetrKV),
           heatType: HEAT_LABELS[raw.heatType] ? raw.heatType : 'wp',
+          heatingUnit: ['kWh', 'MWh', 'Einh.'].indexOf(raw.heatingUnit) !== -1 ? raw.heatingUnit : 'kWh',
           heatBasePct: !isNaN(Number(raw.heatBasePct)) ? Number(raw.heatBasePct) : 30,
           heatCost: Math.max(0, Number(raw.heatCost) || 0),
           warmWaterEnabled: typeof raw.warmWaterEnabled === 'boolean' ? raw.warmWaterEnabled : false,
@@ -976,6 +989,7 @@
         document.getElementById('periodSelect').value = state.periodKey;
         document.getElementById('heatMode').value = state.heatMode;
         document.getElementById('heatType').value = state.heatType;
+        document.getElementById('heatingUnit').value = state.heatingUnit || 'kWh';
         document.getElementById('heatBasePct').value = state.heatBasePct;
         document.getElementById('heatCost').value = state.heatCost;
         document.getElementById('chkWarmWaterEnabled').checked = Boolean(state.warmWaterEnabled);
@@ -1003,6 +1017,7 @@
         const isExternalHeat = state.heatMode === 'external';
         const showBetrKV = Boolean(state.showBetrKV);
         const period = getPeriodInfo();
+        const hUnit = state.heatingUnit || 'kWh';
 
         const addUnitBtn = document.getElementById('btnAddUnit');
         const atLimit = state.units.length >= MAX_UNITS;
@@ -1041,7 +1056,7 @@
                 '<div class="flex items-center justify-between text-slate-600"><span>Kaltwasser:</span><strong id="u_kw_' + u.id + '" class="text-slate-900">0 m³</strong></div>' +
                 '<div class="flex items-center justify-between text-slate-600"><span>Warmwasser:</span><strong id="u_ww_' + u.id + '" class="text-slate-900">0 m³</strong></div>' +
                 '<div class="flex items-center justify-between text-slate-500"><span>Gesamtwasser:</span><span id="u_tw_' + u.id + '" class="font-medium text-slate-700">0 m³</span></div>' +
-                '<div class="flex items-center justify-between text-slate-600"><span>Heizung / Wärme:</span><strong id="u_hm_' + u.id + '" class="text-slate-900">0 kWh</strong></div>' +
+                '<div class="flex items-center justify-between text-slate-600"><span>Heizung / Wärme:</span><strong id="u_hm_' + u.id + '" class="text-slate-900">0 ' + esc(hUnit) + '</strong></div>' +
               '</div>' +
               '<div class="mt-2 text-right">' +
                 '<button type="button" data-action="goto-meters" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:underline transition">Zählerstände bearbeiten →</button>' +
@@ -1139,7 +1154,7 @@
         const meterDefs = [
           { key: 'kaltwasser', title: 'Kaltwasser', unit: 'm³' },
           { key: 'warmwasser', title: 'Warmwasser', unit: 'm³' },
-          { key: 'waerme', title: 'Heizung / Wärme', unit: 'kWh' }
+          { key: 'waerme', title: 'Heizung / Wärme', unit: hUnit }
         ];
         document.getElementById('unitMetersGrid').innerHTML = state.units.map(function (u) {
           return (
@@ -1219,7 +1234,8 @@
         const varPct = 100 - basePct;
         const heatCost = isExternalHeat ? 0 : Math.max(0, Number(state.heatCost) || 0);
         const heatLabel = HEAT_LABELS[state.heatType] || 'Heizung';
-        document.getElementById('heatFormulaHint').textContent = heatLabel + ' · Formel: ' + basePct + ' % MEA / ' + varPct + ' % Wärme-Verbrauch.';
+        const hUnit = state.heatingUnit || 'kWh';
+        document.getElementById('heatFormulaHint').textContent = heatLabel + ' · Formel: ' + basePct + ' % MEA / ' + varPct + ' % Wärme-Verbrauch (' + hUnit + ').';
 
         const rawWwBasePct = Number(state.warmWaterBasePct);
         const wwBasePct = Math.max(0, Math.min(100, isNaN(rawWwBasePct) ? 0 : rawWwBasePct));
@@ -1251,7 +1267,7 @@
           if (kwEl) kwEl.textContent = fmtNum(kw) + ' m³';
           if (wwEl) wwEl.textContent = fmtNum(ww) + ' m³';
           if (twEl) twEl.textContent = fmtNum(tw) + ' m³';
-          if (hmEl) hmEl.textContent = fmtNum(wm) + ' kWh';
+          if (hmEl) hmEl.textContent = fmtNum(wm) + ' ' + hUnit;
 
           const bTw = document.getElementById('mtotalw_' + u.id);
           if (bTw) bTw.textContent = 'Gesamtwasser: ' + fmtNum(tw) + ' m³';
@@ -1259,7 +1275,7 @@
           [
             { key: 'kaltwasser', label: 'Kaltwasser', unit: 'm³' },
             { key: 'warmwasser', label: 'Warmwasser', unit: 'm³' },
-            { key: 'waerme', label: 'Heizung / Wärme', unit: 'kWh' }
+            { key: 'waerme', label: 'Heizung / Wärme', unit: hUnit }
           ].forEach(function (mm) {
             const mObj = u.meters[mm.key];
             const val = getMeterValue(mObj);
@@ -1334,7 +1350,7 @@
             hShares[u.id] = totalShare;
             unitLines[u.id].push({
               title: 'Heizung: ' + heatLabel + ' (' + basePct + '%/' + varPct + '%)',
-              formula: 'Grund: ' + uMea.toLocaleString('de-DE') + '/' + rawMeaSum.toLocaleString('de-DE') + ' MEA × ' + fmtEuro(heatBaseEuro) + ' = ' + fmtEuro(basePart) + ' · Verbrauch: ' + fmtNum(uWm) + '/' + fmtNum(sumWaerme) + ' kWh × ' + fmtEuro(heatVarEuro) + ' = ' + fmtEuro(varPart),
+              formula: 'Grund: ' + uMea.toLocaleString('de-DE') + '/' + rawMeaSum.toLocaleString('de-DE') + ' MEA × ' + fmtEuro(heatBaseEuro) + ' = ' + fmtEuro(basePart) + ' · Verbrauch: ' + fmtNum(uWm) + '/' + fmtNum(sumWaerme) + ' ' + hUnit + ' × ' + fmtEuro(heatVarEuro) + ' = ' + fmtEuro(varPart),
               amount: totalShare,
               umlagefaehig: true
             });
@@ -1504,7 +1520,7 @@
         if (rawMeaSum <= 0) warnings.push('MEA-Summe ist 0 – bitte Miteigentumsanteile prüfen.');
         else if (rawMeaSum !== 1000 && rawMeaSum !== 10000) warnings.push('MEA-Summe ist ' + rawMeaSum.toLocaleString('de-DE') + ' (üblich: 1.000 oder 10.000).');
         if (negativeMeters.length > 0) warnings.push('Endstand kleiner als Anfangsstand bei: ' + negativeMeters.join(', ') + '.');
-        if (!isExternalHeat && heatCost > 0 && varPct > 0 && sumWaerme <= 0) warnings.push('Heizkosten > 0 €, aber Wärme-Verbrauch ist 0 kWh.');
+        if (!isExternalHeat && heatCost > 0 && varPct > 0 && sumWaerme <= 0) warnings.push('Heizkosten > 0 €, aber Wärme-Verbrauch ist 0 ' + hUnit + '.');
         if (!isExternalHeat && warmWaterEnabled && warmWaterCost > 0 && wwVarPct > 0 && sumWarmWater <= 0) warnings.push('Warmwasserkosten > 0 €, aber Warmwasser-Verbrauch ist 0 m³.');
         if (hasWaterCostWithoutUsage) warnings.push('Wasserkosten > 0 €, aber Gesamtwasser-Verbrauch ist 0 m³.');
         if (hasWarmWaterCostWithoutUsage) warnings.push('Position mit Schlüssel „Warmwasser“ > 0 €, aber Warmwasser-Verbrauch ist 0 m³.');
@@ -1905,6 +1921,35 @@
       }
 
       function bindEvents() {
+        // Globales Auto-Markieren beim Klick/Fokus in Eingabefelder (Zahlen & Text)
+        let justFocusedInput = null;
+        document.addEventListener('focusin', function (e) {
+          const el = e.target;
+          if (
+            el &&
+            el.tagName === 'INPUT' &&
+            !el.readOnly &&
+            !el.disabled &&
+            ['number', 'text', 'tel', 'email', 'search'].indexOf(el.type) !== -1
+          ) {
+            justFocusedInput = el;
+            requestAnimationFrame(function () {
+              try {
+                el.select();
+              } catch (err) {
+                // Manche Browser-Modi werfen bei select() eine Ausnahme
+              }
+            });
+          }
+        });
+
+        document.addEventListener('mouseup', function (e) {
+          if (justFocusedInput && e.target === justFocusedInput) {
+            e.preventDefault();
+            justFocusedInput = null;
+          }
+        }, true);
+
         document.querySelectorAll('.tab-btn').forEach(function (b) {
           b.addEventListener('click', function () { switchTab(b.dataset.tab); });
         });
@@ -1931,6 +1976,12 @@
           state.heatType = e.target.value;
           saveState();
           updateCalculations();
+        });
+
+        document.getElementById('heatingUnit').addEventListener('change', function (e) {
+          state.heatingUnit = ['kWh', 'MWh', 'Einh.'].indexOf(e.target.value) !== -1 ? e.target.value : 'kWh';
+          saveState();
+          render();
         });
 
         document.getElementById('heatBasePct').addEventListener('input', function (e) {
